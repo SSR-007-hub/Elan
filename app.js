@@ -421,7 +421,7 @@ function showView(id) {
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === id));
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === id || (t.dataset.also || "").split(" ").includes(id)));
   $$(".train-seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === id));
-  if (id === "view-today" && typeof renderToday === "function") renderToday();
+  if (id === "view-today" && typeof renderToday === "function") { renderToday(); animateRings($("#today")); }
   if (id === "view-history") renderHistory();
   if (id === "view-library") renderLibrary();
   if (id === "view-coach") { renderCoach(); if (coachMode === "diet") renderDietCoach(); }

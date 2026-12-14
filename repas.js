@@ -92,7 +92,7 @@ function renderMeals() {
   dietSt();
   $$("#meal-seg button").forEach((b) => b.classList.toggle("on", b.dataset.t === mealTab));
   const el = $("#meals");
-  if (mealTab === "journal") el.innerHTML = journalHTML();
+  if (mealTab === "journal") { el.innerHTML = journalHTML(); animateRings(el); }
   else if (mealTab === "semaine") el.innerHTML = weekHTML();
   else if (mealTab === "courses") el.innerHTML = shopHTML();
   else el.innerHTML = todayHTML();
