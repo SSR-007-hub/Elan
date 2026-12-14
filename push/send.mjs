@@ -1,5 +1,5 @@
 // Élan — envoie les notifications prévues (lancé par GitHub Actions toutes les 15 minutes).
-// Le secret ELAN_PUSH contient, encodé en base64 : { pub, priv, sub, tz, rem: { days, time, weigh, water } }
+// Le secret ELAN_PUSH contient, encodé en base64 : { pub, priv, sub, tz, rem: { days, time, weigh, weighDay (0 = lundi), weighTime, water } }
 import webpush from "web-push";
 import fs from "node:fs";
 
@@ -31,7 +31,7 @@ const sendKey = (id, l) => `${id}|${l.day}`;
 for (let t = from.getTime() + 60e3; t <= now.getTime(); t += 60e3) {
   const l = local(new Date(t));
   if (R.days && R.days.includes(l.wd) && l.hm === R.time) due.push({ k: sendKey("seance", l), title: "🏋️ C'est l'heure de ta séance", body: "Ton coach t'attend : ouvre Élan et touche Commencer." });
-  if (R.weigh && l.wd === 0 && l.hm === "08:00") due.push({ k: sendKey("pesee", l), title: "⚖️ Pesée du lundi", body: "Pèse-toi à jeun et note ton poids : le coach ajuste ton plan." });
+  if (R.weigh && l.wd === (R.weighDay ?? 0) && l.hm === (R.weighTime || "08:00")) due.push({ k: sendKey("pesee", l), title: "⚖️ C'est le jour de la pesée", body: "Pèse-toi à jeun et note ton poids : le coach ajuste ton plan." });
   if (R.water && ["10:30", "15:00", "17:30"].includes(l.hm)) due.push({ k: sendKey("eau" + l.hm, l), title: "💧 Un verre d'eau ?", body: "Bois un verre et note-le dans Élan." });
 }
 const sent = state.sent || {};

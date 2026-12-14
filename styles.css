@@ -976,3 +976,5 @@ button:active { transform: scale(.96); }
 :root[data-theme="light"] .composer { background: var(--bg); }
 :root[data-theme="light"] .d-glass i { background: rgba(61,184,255,.18); }
 :root[data-theme="light"] .top h1 .grad { background-image: linear-gradient(90deg, #5c9600, #1f9d6b); }
+.d-weight.due { border-color: rgba(155,140,255,.5); box-shadow: 0 0 0 1px rgba(155,140,255,.25), 0 10px 30px rgba(155,140,255,.15); }
+.d-weight.due .d-trend b { display: block; color: var(--fat); margin-top: 2px; }

@@ -56,6 +56,7 @@ function renderToday() {
   // poids
   const b = store.profile.body || [], last = b[b.length - 1], tr = typeof weightTrend === "function" ? weightTrend() : null;
   const weighed = last && (now - new Date(last.d + "T12:00")) / 864e5 < 6;
+  const R = typeof remSt === "function" ? remSt() : {}, weighDay = R.weigh && (now.getDay() + 6) % 7 === R.weighDay && !(last && last.d === dk);
   const glasses = Math.ceil((N.water * 1000) / 250), wn = store.meals.water[dk] || 0;
 
   // le mot du coach
@@ -94,10 +95,10 @@ function renderToday() {
       <div class="d-glass">${Array.from({ length: glasses }, (_, i) => `<i class="${i < wn ? "on" : ""}"></i>`).join("")}</div>
       <div class="d-wbtn"><button data-dw="-1" aria-label="Enlever un verre">${ic("minus")}</button><button data-dw="1" aria-label="Ajouter un verre">${ic("plus")} 25 cl</button></div>
     </section>
-    <section class="card-p d-weight">
+    <section class="card-p d-weight ${weighDay ? "due" : ""}">
       <h3>${ib("scale", "var(--fat)")} Poids</h3>
       <b>${last ? nb(last.kg) + "<small> kg</small>" : "—"}</b>
-      <span class="d-trend ${tr ? (tr.rate < 0 ? "down" : "up") : ""}">${tr ? `${tr.rate > 0 ? "+" : ""}${nb(Math.round(tr.rate * 100) / 100)} % / sem.` : weighed ? "Pesé cette semaine" : "Pèse-toi cette semaine"}</span>
+      <span class="d-trend ${tr ? (tr.rate < 0 ? "down" : "up") : ""}">${tr ? `${tr.rate > 0 ? "+" : ""}${nb(Math.round(tr.rate * 100) / 100)} % / sem.` : weighed ? "Pesé cette semaine" : "Pèse-toi cette semaine"}${weighDay ? " · <b>C'est le jour de la pesée !</b>" : ""}</span>
       <form class="d-wform" id="d-wform"><input id="d-kg" inputmode="decimal" placeholder="${last ? nb(last.kg) : "kg"}" aria-label="Mon poids du jour"><button aria-label="Enregistrer">${ic("check")}</button></form>
     </section>
   </div>

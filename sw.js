@@ -1,5 +1,5 @@
 /* Élan — mode hors ligne. Change VERSION à chaque mise à jour de l'app. */
-const VERSION = "elan-v23";
+const VERSION = "elan-v24";
 const FILES = [
   "./", "index.html", "styles.css", "app.js", "profil.js", "repas-data.js", "nutri.js", "repas.js", "sante.js", "savoir.js", "plan.js", "ui.js", "journal.js", "extras.js", "scan.js", "lib/zxing.min.js", "today.js", "coach.js", "coach-svg.js", "coach-frames.js", "exercises.js", "voice.js", "spotify.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",

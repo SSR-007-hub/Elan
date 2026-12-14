@@ -107,6 +107,7 @@ function remSt() {
     for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(d.getDate() + i); if (typeof isTrainDay === "function" && isTrainDay(dayKey(d))) days.push(i); }
     store.rem = { days: days.length ? days : [0, 2, 4], time: "18:00", weigh: true, water: true };
   }
+  if (store.rem.weighDay == null) { store.rem.weighDay = 0; store.rem.weighTime = "08:00"; }
   return store.rem;
 }
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -161,9 +162,13 @@ function extrasProfileHTML() {
     <p class="label">Heure de la séance</p>
     <input class="rem-time" id="rem-time" type="time" value="${R.time}">
     <div class="rem-opts">
-      <button class="chip sm ${R.weigh ? "on" : ""}" data-ro="weigh">${ic("scale")} Pesée le lundi 8 h</button>
+      <button class="chip sm ${R.weigh ? "on" : ""}" data-ro="weigh">${ic("scale")} Pesée chaque semaine</button>
       <button class="chip sm ${R.water ? "on" : ""}" data-ro="water">${ic("drop")} Eau à 10 h 30, 15 h, 17 h 30</button>
     </div>
+    ${R.weigh ? `<p class="label">Jour et heure de la pesée</p>
+    <div class="rem-days">${DAYS_FR.map((d, i) => `<button class="${R.weighDay === i ? "on" : ""}" data-wd="${i}">${d}</button>`).join("")}</div>
+    <input class="rem-time" id="rem-wtime" type="time" value="${R.weighTime}">
+    <p class="hint">Pèse-toi toujours le même jour, au réveil, à jeun : c'est ce qui rend la courbe fiable.</p>` : ""}
     ${!P.sub ? `<button class="btn-primary" id="push-on">${ic("bolt")} Activer les notifications</button>
       <p class="hint">Sur iPhone : ouvre Élan depuis son icône sur l'écran d'accueil (iOS 16.4 ou plus récent).</p>`
     : `<div class="push-steps">
@@ -192,6 +197,7 @@ $("#profile").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const R = remSt();
   if (b.dataset.rd) { const i = +b.dataset.rd; R.days = R.days.includes(i) ? R.days.filter((x) => x !== i) : R.days.concat(i).sort(); save(); return renderProfile(); }
+  if (b.dataset.wd) { R.weighDay = +b.dataset.wd; save(); return renderProfile(); }
   if (b.dataset.ro) { R[b.dataset.ro] = !R[b.dataset.ro]; save(); return renderProfile(); }
   if (b.id === "push-on") return enablePush();
   if (b.id === "push-copy") return copyPushCode();
@@ -200,6 +206,7 @@ $("#profile").addEventListener("click", (e) => {
   if (b.id === "bk-import") return $("#bk-file").click();
 });
 $("#profile").addEventListener("change", (e) => {
-  if (e.target.id === "rem-time") { remSt().time = e.target.value || "18:00"; save(); }
+  if (e.target.id === "rem-time") { remSt().time = e.target.value || "18:00"; save(); renderProfile(); }
+  if (e.target.id === "rem-wtime") { remSt().weighTime = e.target.value || "08:00"; save(); renderProfile(); }
   if (e.target.id === "bk-file" && e.target.files[0]) importData(e.target.files[0]);
 });
