@@ -66,7 +66,7 @@ function renderToday() {
 
   el.innerHTML = `
   <header class="top d-top">
-    <div><p class="eyebrow">${ds[0].toUpperCase() + ds.slice(1)}</p><h1>${h < 5 || h >= 18 ? "Bonsoir" : h < 12 ? "Bonjour" : "Salut"}${name ? ` <span class="grad">${esc(name)}</span>` : ""}</h1></div>
+    <div><p class="eyebrow">${ds[0].toUpperCase() + ds.slice(1)}</p><h1>${h < 5 || h >= 18 ? "Bonsoir" : h < 12 ? "Bonjour" : "Salut"}${name ? ` <span class="grad">${esc(name)}</span>` : ""}</h1>${xpChipHTML()}</div>
     <button class="avatar" data-go="view-profile" aria-label="Mon profil">${name ? esc(name[0].toUpperCase()) : ic("user")}</button>
   </header>
 
@@ -104,6 +104,7 @@ function renderToday() {
 
   ${coach ? `<section class="card-p d-coach" data-go="view-coach"><span class="d-cava">${ic("chat")}</span><div><small>Ton coach</small><p>${coach}</p></div>${ic("chev", "d-chev")}</section>` : ""}
   `;
+  xpCheck();
   // le coach animé dans la carte séance
   const hc = $("#hero-coach");
   if (heroCoach) { heroCoach.destroy(); heroCoach = null; }

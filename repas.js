@@ -96,6 +96,7 @@ function renderMeals() {
   else if (mealTab === "semaine") el.innerHTML = weekHTML();
   else if (mealTab === "courses") el.innerHTML = shopHTML();
   else el.innerHTML = todayHTML();
+  if (typeof xpCheck === "function") xpCheck();
 }
 function todayHTML() {
   const dk = dayKey(), N = needs(dk), menu = dayMenu(dk), nt = nutriSt();

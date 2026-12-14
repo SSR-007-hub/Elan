@@ -50,8 +50,8 @@ function renderProgress() {
   const ws = weekStart(), thisWeek = H.filter((h) => dOf(h) >= ws).length, goal = weekGoal();
   const pct = Math.min(1, thisWeek / goal), R = 34, C = 2 * Math.PI * R;
 
-  // anneau de la semaine + chiffres clés
-  let html = `<section class="pg-week">
+  // niveau (XP), anneau de la semaine + chiffres clés
+  let html = `${typeof xpCardHTML === "function" ? xpCardHTML() : ""}<section class="pg-week">
     <svg viewBox="0 0 84 84" class="ring"><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
     <div class="ring-t"><b>${thisWeek}/${goal}</b><span>cette semaine</span></div>
     <div class="pg-wtxt"><b>${thisWeek >= goal ? "Objectif atteint 🎉" : `Encore ${goal - thisWeek} séance${goal - thisWeek > 1 ? "s" : ""}`}</b>
@@ -215,10 +215,7 @@ function renderProfile() {
 
   ${Sante.html()}
 
-  <section class="card-p"><h3>💾 Mes données</h3>
-    <p class="hint">Tout est enregistré sur ce téléphone uniquement.</p>
-    <button class="btn-small ghost danger" id="pf-reset">Tout effacer</button>
-  </section>`;
+  ${extrasProfileHTML()}`;
   renderCoachPicks();
 }
 function pfSave(redraw = true) { save(); if (redraw) renderProfile(); }
