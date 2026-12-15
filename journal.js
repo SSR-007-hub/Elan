@@ -44,31 +44,28 @@ function journalHTML() {
   const slots = slotsOf().map((s) => {
     const items = jDay(dk).filter((x) => x.slot === s.id), sk = items.reduce((a, x) => a + x.k, 0);
     const m = menu.find((x) => x.s.id === s.id);
-    const sug = m && m.r && !jAteMenu(dk, s.id) ? `<div class="j-sug"><span>💡 ${esc(m.r.n)} · ${kf(m.mac.k)} kcal</span><button class="chip sm on" data-eat="${dk}|${s.id}">✓ Mangé</button></div>` : "";
+    const sug = m && m.r && !jAteMenu(dk, s.id) ? `<div class="j-sug"><span><small>Conseillé</small>${esc(m.r.n)} · ${kf(m.mac.k)} kcal</span><button class="chip sm on" data-eat="${dk}|${s.id}">Mangé</button></div>` : "";
     return `<section class="j-slot">
       <div class="j-sh"><b>${s.emo} ${s.n}</b><span>${sk ? kf(sk) + " kcal" : ""}</span></div>
       ${items.map((x) => `<div class="j-it"><span class="j-e">${x.emo || "🍽️"}</span><div><b>${esc(x.n)}</b><small>${esc(x.q || "")} · ${r0(x.p)} g prot.</small></div><span class="j-k">${kf(x.k)}</span><button class="j-x" data-jdel="${dk}|${x.id}" aria-label="Retirer">✕</button></div>`).join("")}
       ${sug}
-      <button class="j-add" data-jadd="${dk}|${s.id}">＋ Ajouter un aliment</button>
+      <button class="j-add" data-jadd="${dk}|${s.id}">${ic("plus")} Ajouter un aliment</button>
     </section>`;
   }).join("");
   const w = store.meals.water[dk] || 0, glasses = Math.ceil((N.water * 1000) / 250);
   return `
   <div class="j-nav"><button data-joff="-1" aria-label="Jour précédent">‹</button><b>${label[0].toUpperCase() + label.slice(1)}</b><button data-joff="1" ${jOff >= 0 ? "disabled" : ""} aria-label="Jour suivant">›</button></div>
   <section class="card-p j-sum">
-    <div class="j-ring">${ringSVG([{ v: pct, col: over ? "#ff5a6e" : "var(--kcal)" }], 120, 12)}<div class="j-rc"><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
-    <div class="j-eq">
-      <div><small>Objectif</small><b>${kf(N.kcal)}</b></div><div class="j-op">−</div>
-      <div><small>Mangé</small><b>${kf(T.k)}</b></div><div class="j-op">=</div>
-      <div><small>Reste</small><b class="${over ? "neg" : ""}">${kf(left)}</b></div>
-    </div>
-    ${N.train ? `<p class="hint">🏋️ Jour de séance : ${N.burned ? `ta séance a brûlé ${kf(N.burned)} kcal, déjà ajoutées à ton objectif.` : "ton objectif inclut la séance prévue."}</p>` : ""}
+    <div class="j-top"><div><b>${kf(T.k)}</b><small>mangées</small></div>
+      <div class="j-ring">${ringSVG([{ v: pct, col: over ? "#ff5a6e" : "var(--kcal)" }], 132, 12)}<div class="j-rc"><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
+      <div><b>${kf(N.kcal)}</b><small>objectif</small></div></div>
+    ${N.burned ? `<p class="hint j-burn">${ic("flame")} ${kf(N.burned)} kcal brûlées, déjà ajoutées à ton objectif</p>` : ""}
     ${bar(T.p, N.prot, "Protéines", "var(--prot)")}${bar(T.c, N.carb, "Glucides", "var(--carb)")}${bar(T.f, N.fat, "Lipides", "var(--fat)")}
   </section>
   ${slots}
-  <section class="card-p"><div class="cp-h"><h3>💧 Eau</h3><b class="big-p">${nb(Math.round(w * 0.25 * 100) / 100)} / ${nb(N.water)} L</b></div>
-    <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button class="glass ${i < w ? "on" : ""}" data-w="${i + 1}" data-wdk="${dk}" aria-label="${i + 1} verre${i ? "s" : ""}">${i < w ? "💧" : "○"}</button>`).join("")}</div>
-    <p class="hint">Touche un verre (25 cl) à chaque fois que tu bois.</p></section>
+  <section class="card-p"><div class="cp-h"><h3>${ib("drop", "var(--water)")} Eau</h3><b class="big-p">${nb(Math.round(w * 0.25 * 100) / 100)} / ${nb(N.water)} L</b></div>
+    <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button class="glass ${i < w ? "on" : ""}" data-w="${i + 1}" data-wdk="${dk}" aria-label="${i + 1} verre${i ? "s" : ""}">${ic("drop")}</button>`).join("")}</div>
+    <p class="hint">Un verre = 25 cl.</p></section>
   <p class="hint disc">Valeurs indicatives. Les produits en ligne viennent d'Open Food Facts, une base collaborative gratuite : vérifie l'étiquette en cas de doute.</p>`;
 }
 

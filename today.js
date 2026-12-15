@@ -72,18 +72,20 @@ function renderToday() {
     <button class="avatar" data-go="view-profile" aria-label="Mon profil">${name ? esc(name[0].toUpperCase()) : ic("user")}</button>
   </header>
 
+  ${sess}
+  <button class="run-add" data-run-new>${ic("run")}<span>Ajouter un run</span>${ic("plus")}</button>
+
+  ${formeCardHTML()}
+
   <section class="card-p d-rings">
     <div class="d-ringbox">${ringSVG(rings, 140, 10)}<div class="d-rc"><b>${pctDay}<small>%</small></b><span>de ta journée</span></div></div>
     <div class="d-leg">${rings.map((r, i) => `<div>${ib(["bolt", "flame", "drop"][i], r.col)}<span><small>${r.lab}</small><b>${r.val}</b></span></div>`).join("")}</div>
   </section>
 
-  <section class="d-week">${days.map((d) => `<div class="${d.cls}"><small>${d.l}</small><span>${d.cls.startsWith("done") ? ic("check") : d.n}</span></div>`).join("")}</section>
-  <div class="d-wsum"><span>${ic("calendar")} <b>${thisW}/${weekGoal()}</b> séances cette semaine</span>${streak > 1 ? `<span class="d-streak">${ic("flame")} ${streak} jours</span>` : ""}</div>
-
-  ${formeCardHTML()}
-
-  ${sess}
-  <button class="j-add run-add" data-run-new>${ic("run")} Ajouter un run</button>
+  <section class="card-p d-wk">
+    <div class="cp-h"><h3>Cette semaine</h3><span class="d-wsum">${streak > 1 ? `<span class="d-streak">${ic("flame")} ${streak} jours</span>` : ""}<b>${thisW}/${weekGoal()}</b> séances</span></div>
+    <div class="d-week">${days.map((d) => `<div class="${d.cls}"><small>${d.l}</small><span>${d.cls.startsWith("done") ? ic("check") : d.n}</span></div>`).join("")}</div>
+  </section>
 
   <section class="card-p d-card" data-go="view-meals">
     <div class="cp-h"><h3>${ib("utensils", "var(--kcal)")} Nutrition</h3><span class="d-left ${left < 0 ? "neg" : ""}"><b>${kf(Math.abs(left))}</b> kcal ${left < 0 ? "en trop" : "restantes"}</span></div>
@@ -124,7 +126,7 @@ function streakDays() {
 }
 
 document.addEventListener("click", (e) => {
-  if (e.target.id === "d-start") { e.stopPropagation(); return startSession(today); }
+  if (e.target.closest("#d-start")) { e.stopPropagation(); return startSession(today); }
   const w = e.target.closest("[data-dw]");
   if (w) {
     e.stopPropagation();

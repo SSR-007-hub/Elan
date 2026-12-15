@@ -23,17 +23,16 @@
     <main id="view-home" class="view">
       <header class="top">
         <div>
-          <p class="eyebrow" id="today-date"></p>
-          <h1>Entraînement</h1><span id="hello" hidden></span>
+          <h1>Sport</h1>
         </div>
         <div class="top-btns">
-          <button class="gear-btn" data-open="sheet-gear" aria-label="Mon matériel">🏋️</button>
+          <button class="gear-btn" data-open="sheet-gear" aria-label="Mon matériel" data-ic="kettle"></button>
           <button class="spotify-btn" data-open="sheet-spotify" aria-label="Musique Spotify"></button>
         </div>
       </header>
 
-      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
-      <div class="seg" id="home-seg"><button data-m="program">📋 Mon programme</button><button data-m="libre">✨ Séance libre</button></div>
+      <div class="seg three train-seg"><button data-v="view-home">Séance</button><button data-v="view-run">Runs</button><button data-v="view-library">Exercices</button></div>
+      <div class="seg" id="home-seg"><button data-m="program">Mon programme</button><button data-m="libre">Séance libre</button></div>
       <section class="no-prog" id="no-prog" hidden></section>
       <section class="today-card" id="today-card">
         <div class="today-info">
@@ -43,26 +42,24 @@
         </div>
         <div class="today-coach" id="today-coach"></div>
         <div class="pills" id="today-pills"></div>
-        <button class="btn-primary big" id="btn-start">▶&nbsp; Commencer</button>
-        <div class="two"><button class="btn-ghost" id="btn-shuffle">🔀 Autre séance</button>
-        <button class="btn-ghost" id="btn-custom">⚙️ Personnaliser</button></div>
+        <button class="btn-primary big" id="btn-start" data-ic="play">Commencer</button>
+        <div class="two"><button class="btn-ghost" id="btn-shuffle" data-ic="shuffle">Autre séance</button>
+        <button class="btn-ghost" id="btn-custom">Personnaliser</button></div>
         <div class="prog-mini" id="prog-mini"></div>
       </section>
 
       <p class="coach-msg" id="coach-msg"></p>
 
-      <section class="stats" id="stats"></section>
-
-      <h3 class="section-title" id="plan-title">Au programme</h3>
+      <h3 class="section-title" id="plan-title">Les exercices</h3>
       <ol class="plan" id="plan"></ol>
     </main>
 
     <!-- ===== COACH (chat) ===== -->
     <main id="view-coach" class="view">
-      <header class="top"><div><p class="eyebrow">Ton programme sur mesure</p><h1>Coach</h1></div>
+      <header class="top"><h1>Coach</h1>
         <button class="btn-small ghost" id="coach-restart">Refaire le bilan</button></header>
       <section id="plan-card"></section>
-      <div class="seg" id="coach-seg"><button data-m="sport" class="on">🏋️ Sport</button><button data-m="diet">🥗 Diététique</button></div>
+      <div class="seg" id="coach-seg"><button data-m="sport" class="on">Sport</button><button data-m="diet">Alimentation</button></div>
       <div id="coach-sport">
         <section id="program-card"></section>
         <div class="chat" id="chat"></div>
@@ -85,10 +82,9 @@
 
     <!-- ===== EXERCICES ===== -->
     <main id="view-library" class="view">
-      <header class="top"><div><p class="eyebrow">Le coach te montre</p><h1>Entraînement</h1></div>
-        <button class="spotify-btn" data-open="sheet-spotify" aria-label="Musique Spotify"></button></header>
-      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
-      <div class="chips coach-pick lib-pick"></div>
+      <header class="top"><h1>Sport</h1></header>
+      <div class="seg three train-seg"><button data-v="view-home">Séance</button><button data-v="view-run">Runs</button><button data-v="view-library">Exercices</button></div>
+      <label class="lib-search" data-ic="search"><input id="lib-q" type="search" autocomplete="off" placeholder="Chercher un exercice, un muscle…" aria-label="Chercher un exercice"></label>
       <div class="chips scroll" id="lib-disc"></div>
       <div class="chips scroll" id="lib-filter"></div>
       <div class="lib-grid" id="lib-grid"></div>
@@ -96,28 +92,29 @@
 
     <!-- ===== RUNS ===== -->
     <main id="view-run" class="view">
-      <header class="top"><div><p class="eyebrow">Ton carnet de course</p><h1>Entraînement</h1></div></header>
-      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
+      <header class="top"><h1>Sport</h1></header>
+      <div class="seg three train-seg"><button data-v="view-home">Séance</button><button data-v="view-run">Runs</button><button data-v="view-library">Exercices</button></div>
       <div id="runs"></div>
     </main>
 
     <!-- ===== REPAS ===== -->
     <main id="view-meals" class="view">
-      <header class="top"><div><p class="eyebrow">Ce que tu manges</p><h1>Nutrition</h1></div>
-        <button class="gear-btn" data-open="sheet-diet" aria-label="Réglages des repas">⚙️</button></header>
-      <div class="seg four" id="meal-seg"><button data-t="journal">Journal</button><button data-t="jour">Menu</button><button data-t="semaine">Semaine</button><button data-t="courses">Courses</button></div>
+      <header class="top"><h1>Nutrition</h1>
+        <button class="gear-btn" data-open="sheet-diet" aria-label="Réglages des repas" data-ic="sliders"></button></header>
+      <div class="seg three" id="meal-seg"><button data-t="journal">Journal</button><button data-t="menus">Menus</button><button data-t="courses">Courses</button></div>
       <div id="meals"></div>
     </main>
 
     <!-- ===== PROGRÈS ===== -->
     <main id="view-history" class="view">
-      <header class="top"><div><p class="eyebrow">Ta progression</p><h1>Progrès</h1></div><button class="avatar" data-go="view-profile" aria-label="Mon profil">👤</button></header>
+      <header class="top"><h1>Progrès</h1><button class="gear-btn" data-go="view-profile" aria-label="Mon profil" data-ic="user"></button></header>
+      <div class="seg three" id="prog-seg"><button data-p="act">Activité</button><button data-p="corps">Corps</button><button data-p="niveau">Niveau</button></div>
       <div id="progress"></div>
     </main>
 
     <!-- ===== PROFIL ===== -->
     <main id="view-profile" class="view">
-      <header class="top"><div><p class="eyebrow">Tes infos et réglages</p><h1>Profil</h1></div><button class="btn-small ghost" data-go="view-today">‹ Retour</button></header>
+      <header class="top"><h1>Profil</h1><button class="gear-btn" data-go="view-today" aria-label="Fermer" data-ic="close"></button></header>
       <div id="profile"></div>
     </main>
 
@@ -135,7 +132,7 @@
     <div class="p-top">
       <button class="icon-btn" id="p-close" aria-label="Arrêter">✕</button>
       <div class="p-progress"><div id="p-bar"></div></div>
-      <button class="icon-btn" id="p-list" aria-label="Voir les exercices de la séance">📋</button>
+      <button class="icon-btn" id="p-list" aria-label="Voir les exercices de la séance" data-ic="list"></button>
       <button class="icon-btn" id="p-sound" aria-label="Voix du coach">🗣️</button>
       <button class="spotify-btn small" data-open="sheet-spotify" aria-label="Musique Spotify"></button>
     </div>
@@ -201,18 +198,13 @@
     <p class="label">Matériel pour cette séance</p>
     <div class="chips wrap" id="c-gearmode"></div>
     <p class="hint" id="c-gear"></p>
-    <button class="btn-small ghost" data-open="sheet-gear">🏋️ Gérer mon matériel</button>
-    <p class="label">Ton coach</p>
-    <div class="chips wrap coach-pick"></div>
-    <p class="label">Le coach parle</p>
-    <div class="chips wrap" id="c-talk"></div>
-    <p class="hint">Le coach parle par-dessus ta musique sans la couper. Sur iPhone, désactive le mode silencieux pour l'entendre.</p>
+    <button class="btn-small ghost" data-open="sheet-gear">Gérer mon matériel</button>
     <button class="btn-primary" id="c-apply">Créer ma séance</button>
   </div>
 
   <div class="sheet" id="sheet-gear">
     <div class="grab"></div>
-    <h3>🏋️ Mon matériel</h3>
+    <h3>Mon matériel</h3>
     <p class="hint" id="g-hint"></p>
     <p class="label">Dans mes séances</p>
     <div class="chips wrap" id="g-mode"></div>
@@ -243,7 +235,7 @@
     <ul class="r-ing" id="r-ing"></ul>
     <p class="label">Préparation</p>
     <ol class="tips" id="r-steps"></ol>
-    <div class="x-actions"><button class="btn-small ghost" id="r-roll">🔀 Autre idée</button><button class="btn-small yt" id="r-video">▶ Voir en vidéo</button></div>
+    <div class="x-actions"><button class="btn-small ghost" id="r-roll" data-ic="shuffle">Autre idée</button><button class="btn-small yt" id="r-video">▶ Voir en vidéo</button></div>
   </div>
 
   <div class="sheet" id="sheet-food">
@@ -262,7 +254,7 @@
 
   <div class="sheet" id="sheet-diet">
     <div class="grab"></div>
-    <h3>⚙️ Réglages des repas</h3>
+    <h3>Réglages des repas</h3>
     <p class="label">Mon objectif</p>
     <div class="chips wrap" id="d-goal"></div>
     <p class="label">Repas par jour</p>
@@ -274,7 +266,7 @@
     <p class="label">Je suis</p>
     <div class="chips wrap" id="d-sex"></div>
     <p class="hint" id="d-body"></p>
-    <button class="btn-small ghost" data-go="view-profile">👤 Modifier âge, taille, poids</button>
+    <button class="btn-small ghost" data-go="view-profile">Modifier âge, taille, poids</button>
     <button class="btn-primary" id="d-done">Voir mon menu</button>
   </div>
 
@@ -291,7 +283,6 @@
   <script src="ui.js"></script>
   <script src="exercises.js"></script>
   <script src="coach-frames.js"></script>
-  <script src="coach-svg.js"></script>
   <script src="coach.js"></script>
   <script src="voice.js"></script>
   <script src="app.js"></script>

@@ -61,13 +61,13 @@ function levelUp(I) {
 document.addEventListener("click", (e) => { if (e.target.id === "lu-ok" || e.target.id === "lvl-up") $("#lvl-up").classList.remove("on"); });
 function xpChipHTML() {
   const I = xpInfo();
-  return `<button class="xp-chip" data-go="view-history"><span class="xp-lv">${I.n}</span><span class="xp-t"><b>${I.title}</b><i><em style="width:${Math.round(I.p * 100)}%"></em></i></span><small>${I.xp} XP</small></button>`;
+  return `<button class="xp-chip" data-go="view-history" data-pt="niveau"><span class="xp-lv">${I.n}</span><span class="xp-t"><b>${I.title}</b><i><em style="width:${Math.round(I.p * 100)}%"></em></i></span><small>${I.xp} XP</small></button>`;
 }
 function xpCardHTML() {
   const I = xpInfo();
   return `<section class="card-p xp-card"><div class="xp-top"><span class="xp-big">${I.n}</span><div><small>Niveau ${I.n}</small><b>${I.title}</b><span>${I.xp} XP · encore ${I.need - I.into} XP pour le niveau ${I.n + 1}</span></div></div>
     <div class="xp-bar"><em style="width:${Math.round(I.p * 100)}%"></em></div>
-    <div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span><span>${ic("moon")} Forme du jour <b>+5</b></span></div></section>`;
+    <details class="xp-how"><summary>Comment gagner des XP ${ic("chev", "fold-c")}</summary><div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span><span>${ic("moon")} Forme du jour <b>+5</b></span></div></details></section>`;
 }
 
 /* ================= SAUVEGARDE ================= */
@@ -157,7 +157,7 @@ function extrasProfileHTML() {
   const R = remSt(), t = store.theme || "dark", P = store.push || {}, code = pushCode();
   const lb = store.lastBackup ? new Date(store.lastBackup + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : null;
   return `
-  <section class="card-p"><h3>${ib("bolt", "var(--accent)")} Notifications</h3>
+  ${fold("notif", "bell", "var(--kcal)", "Notifications", P.sub ? "Activées" : "À activer", `
     <p class="label">Jours de séance</p>
     <div class="rem-days">${DAYS_FR.map((d, i) => `<button class="${R.days.includes(i) ? "on" : ""}" data-rd="${i}">${d}</button>`).join("")}</div>
     <p class="label">Heure de la séance</p>
@@ -179,20 +179,17 @@ function extrasProfileHTML() {
       <p><b>2.</b> ${P.copied && code !== P.copied ? `Remplace l'ancien code sur GitHub : ouvre la page, touche <b>Update secret</b> (ou le crayon), colle le code, enregistre.` : `Ouvre la page GitHub ci-dessous. Dans <b>Name</b>, écris <code>ELAN_PUSH</code>. Dans <b>Secret</b>, colle le code. Touche <b>Add secret</b>.`}</p>
       <a class="btn-small ghost push-gh" href="${P.copied && code !== P.copied ? GH_SECRET_EDIT : GH_SECRET_NEW}" target="_blank" rel="noopener">Ouvrir GitHub ${ic("chev")}</a>
       <p class="hint">Tu reçois « ✅ Notifications activées » dans les 15 à 30 minutes. Les notifications peuvent ensuite arriver avec quelques minutes de retard. Si tu changes les jours ou l'heure, recopie le code. Ne partage pas ce code : il permet d'envoyer des notifications à ton téléphone.</p></div>`}
-    ${pushMsg ? `<p class="hint warn">${pushMsg}</p>` : ""}
-  </section>
+    ${pushMsg ? `<p class="hint warn">${pushMsg}</p>` : ""}`)}
 
-  <section class="card-p"><h3>${ib("spark", "var(--fat)")} Apparence</h3>
+  ${fold("look", "spark", "var(--fat)", "Apparence", { dark: "Sombre", light: "Clair", auto: "Auto" }[t], `
     <div class="seg three theme-seg">${[["dark", "Sombre"], ["light", "Clair"], ["auto", "Auto"]].map(([k, n]) => `<button class="${t === k ? "on" : ""}" data-th="${k}">${n}</button>`).join("")}</div>
-    <p class="hint">« Auto » suit le réglage de ton iPhone.</p>
-  </section>
+    <p class="hint">« Auto » suit le réglage de ton iPhone.</p>`)}
 
-  <section class="card-p"><h3>${ib("heart", "var(--prot)")} Mes données</h3>
+  ${fold("data", "data", "var(--water)", "Mes données", lb ? `Sauvegardées le ${lb}` : "Jamais sauvegardées", `
     <p class="hint">Tout est enregistré sur ce téléphone uniquement. Fais une sauvegarde de temps en temps : elle te permet de tout récupérer si tu changes de téléphone.${lb ? ` Dernière sauvegarde : <b>${lb}</b>.` : ` <b>Aucune sauvegarde pour l'instant.</b>`}</p>
     <div class="two"><button class="btn-small" id="bk-export">Sauvegarder</button><button class="btn-small ghost" id="bk-import">Restaurer</button></div>
     <input type="file" id="bk-file" accept=".json,application/json" hidden>
-    <button class="btn-small ghost danger" id="pf-reset">Tout effacer</button>
-  </section>`;
+    <button class="btn-small ghost danger" id="pf-reset">Tout effacer</button>`)}`;
 }
 $("#profile").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;

@@ -114,18 +114,16 @@ function renderPlanCard() {
   const P = planSt(), N = needs(), train = N.train;
   const spec = pr && pr.done < pr.sessions.length ? pr.sessions[pr.done] : null;
   const doneToday = store.history.filter((h) => dayKey(new Date(h.date)) === dayKey());
-  const ws = weekStart(), thisW = store.history.filter((h) => new Date(h.date) >= ws).length;
   const today = doneToday.length ? `✅ Séance faite (${nf(doneToday.reduce((a, h) => a + (h.kcal || 0), 0))} kcal brûlées)`
     : train ? `🏋️ Jour de séance${spec ? ` : ${FOCUS_EMOJI[spec.focus]} ${focusOf(spec.focus).name}, ${pr.duration} min` : ""}` : "😴 Jour de repos";
   el.innerHTML = `<div class="plan">
-    <div class="plan-h"><b>🎯 Mon plan</b><span>${pr ? `Semaine ${spec ? spec.week : pr.weeks}/${pr.weeks}` : `Semaine ${Math.min(nutriWeek(), n.weeks)}/${n.weeks}`}</span></div>
+    <div class="plan-h"><b>Mon plan</b><span>${pr ? `Semaine ${spec ? spec.week : pr.weeks}/${pr.weeks}` : `Semaine ${Math.min(nutriWeek(), n.weeks)}/${n.weeks}`}</span></div>
     <div class="plan-goals">${pr ? `<span>${GOALS[pr.goal].emoji} ${GOALS[pr.goal].label}</span>` : `<button class="chip sm" data-plan="sport">➕ Créer mon programme sportif</button>`}
       ${n.start ? `<span>${N.G.emo} ${N.G.n}</span>` : `<button class="chip sm" data-plan="diet">➕ Créer mon plan alimentaire</button>`}</div>
-    <div class="plan-today"><div><small>Aujourd'hui</small><b>${today}</b></div>
-      ${n.start ? `<div class="plan-k"><span><b>${nf(N.kcal)}</b> kcal</span><span><b>${N.prot} g</b> protéines</span><span><b>${f1(N.water)} L</b> d'eau</span></div>` : ""}</div>
-    <p class="sub">📅 ${thisW}/${weekGoal()} séances cette semaine${N.miss.length && n.start ? ` · ⚠️ Il me manque ${N.miss.join(", ")} (Profil) pour des calories précises` : ""}</p>
-    ${planProjection() ? `<p class="sub">${planProjection()}</p>` : ""}
-    ${P.review && !P.review.seen ? `<div class="plan-rev"><b>📊 Bilan de la semaine</b>${P.review.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
+    <p class="plan-now">${today}</p>
+    ${N.miss.length && n.start ? `<p class="hint warn">Il me manque ${N.miss.join(", ")} pour des calories précises. <button class="link" data-go="view-profile" data-pf="moi">Compléter</button></p>` : ""}
+    ${planProjection() ? `<p class="hint">${planProjection()}</p>` : ""}
+    ${P.review && !P.review.seen ? `<div class="plan-rev"><b>Bilan de la semaine</b>${P.review.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
       <div class="chips">${P.review.acts.includes("addDay") ? `<button class="chip sm on" data-plan="addDay">➕ Ajouter 1 séance par semaine</button>` : ""}<button class="chip sm" data-plan="seen">👍 Compris</button></div></div>` : ""}
   </div>`;
 }

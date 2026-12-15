@@ -329,18 +329,6 @@ function weekStart() {
   const d = new Date(); const day = (d.getDay() + 6) % 7;
   d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return d;
 }
-function statsHTML() {
-  const ws = weekStart();
-  const week = store.history.filter((h) => new Date(h.date) >= ws).length;
-  const days = new Set(store.history.map((h) => dayKey(new Date(h.date))));
-  let streak = 0; const d = new Date();
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
-  while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
-  return `<div class="stat"><b>${week}</b><span>séance${week > 1 ? "s" : ""} cette semaine</span></div>
-    <div class="stat"><b>${streak}🔥</b><span>jour${streak > 1 ? "s" : ""} d'affilée</span></div>
-    <div class="stat"><b>${store.level}/5</b><span>${LEVELS[store.level - 1]}</span></div>`;
-}
-
 function renderHome() {
   const mode = homeMode();
   $$("#home-seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
@@ -350,25 +338,19 @@ function renderHome() {
   $("#no-prog").innerHTML = noProg ? (pr0 ? `<h2>Programme terminé 🎉</h2><p class="sub">Bravo ! Demande au coach un nouveau programme, ou fais une séance libre.</p><button class="btn-primary big" data-go="view-coach">💬 Nouveau programme</button>`
     : `<h2>Pas encore de programme</h2><p class="sub">Explique ton objectif au coach : il te crée un programme sur plusieurs semaines, qui s'adapte à ton ressenti.</p><button class="btn-primary big" data-go="view-coach">💬 Créer mon programme</button>`) : "";
   $("#prog-mini").innerHTML = mode === "program" && pr0 && !noProg ? progMini(pr0) : "";
-  $("#btn-custom").textContent = mode === "program" ? "📅 Mon programme" : "⚙️ Personnaliser";
+  $("#btn-custom").innerHTML = mode === "program" ? `${ic("calendar")}Tout le programme` : `${ic("sliders")}Personnaliser`;
   today = makeToday();
   const f = focusOf(today.focus);
   const card = $("#today-card");
   card.style.setProperty("--focus", f.color);
-  const now = new Date();
-  const ds = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  $("#today-date").textContent = ds[0].toUpperCase() + ds.slice(1);
-  const h = now.getHours();
-  const nm = store.profile.name ? " " + store.profile.name : "";
-  $("#hello").textContent = (h < 5 || h >= 18 ? "Bonsoir" : "Salut") + nm + " 👋";
 
   const sp = today.spec;
   const pr = store.program;
-  $("#today-tag").textContent = sp.src === "program" ? `Séance ${sp.idx + 1}/${pr.sessions.length} du programme` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
+  $("#today-tag").textContent = sp.src === "program" ? `Séance ${sp.idx + 1} sur ${pr.sessions.length}` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
   $("#today-title").textContent = f.name;
-  $("#today-sub").textContent = sp.src === "program" ? `Semaine ${sp.week} · ${GOALS[pr.goal].emoji} ${GOALS[pr.goal].label}` : f.short;
+  $("#today-sub").textContent = sp.src === "program" ? GOALS[pr.goal].label : f.short;
   const mins = Math.round(today.total / 60);
-  $("#today-pills").innerHTML = `<span class="pill">⏱ ${mins} min</span><span class="pill">🏋️ ${today.format === "varie" ? `${today.n} exos différents` : `${today.n} exos × ${today.rounds} tour${today.rounds > 1 ? "s" : ""}`}</span><span class="pill">📶 ${LEVELS[today.level - 1]}</span><span class="pill">${today.styles.map((id) => STYLES.find((x) => x.id === id)?.emoji).join("")} ${today.styles.length > 1 ? "Mix" : STYLES.find((x) => x.id === today.styles[0])?.name}${sp.styles ? " (aujourd'hui)" : ""}</span>`;
+  $("#today-pills").innerHTML = `<span class="pill">${ic("clock")}${mins} min</span><span class="pill">${ic("dumbbell")}${today.format === "varie" ? `${today.n} exos` : `${today.n} exos × ${today.rounds}`}</span><span class="pill">${ic("chart")}${LEVELS[today.level - 1]}</span><span class="pill">${today.styles.map((id) => STYLES.find((x) => x.id === id)?.emoji).join("")} ${today.styles.length > 1 ? "Mix" : STYLES.find((x) => x.id === today.styles[0])?.name}${sp.styles ? " (aujourd'hui)" : ""}</span>`;
 
   if (!homeCoach) homeCoach = Coach.create($("#today-coach"));
   homeCoach.setExercise(today.picks[0], f.color);
@@ -388,8 +370,6 @@ function renderHome() {
   else if (last) msg = "💪 Tu es dans le rythme, continue comme ça !";
   else msg = "👋 Prêt pour ta première séance ? Le coach te montre chaque mouvement.";
   $("#coach-msg").innerHTML = msg;
-
-  $("#stats").innerHTML = statsHTML();
 
   // programme détaillé
   const plan = $("#plan");
@@ -416,12 +396,8 @@ function renderHome() {
 /* petit résumé du programme sur l'accueil */
 function progMini(pr) {
   const cur = pr.sessions[pr.done], ws = pr.sessions.map((s, i) => ({ ...s, i })).filter((s) => s.week === cur.week);
-  return `<div class="pm-top"><b>${GOALS[pr.goal].emoji} Semaine ${cur.week}/${pr.weeks}</b><span>${pr.done}/${pr.sessions.length} séances</span></div>
-    <div class="pm-dots">${ws.map((s) => `<span class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}">${FOCUS_EMOJI[s.focus]}</span>`).join("")}</div>${(() => {
-      if (typeof nutriSt !== "function" || !nutriSt().start) return ""; // nutri.js se charge après app.js
-      const N = needs();
-      return `<p class="pm-food">🍽️ Aujourd'hui : <b>${N.kcal.toLocaleString("fr-FR")} kcal</b> · <b>${N.prot} g</b> de protéines${N.train ? " (jour de séance)" : " (jour de repos)"}</p>`;
-    })()}`;
+  return `<div class="pm-top"><b>Semaine ${cur.week} sur ${pr.weeks}</b><span>${pr.done}/${pr.sessions.length} séances faites</span></div>
+    <div class="pm-dots">${ws.map((s) => `<span class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}">${s.i < pr.done ? ic("check") : FOCUS_EMOJI[s.focus]}</span>`).join("")}</div>`;
 }
 $("#home-seg").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { store.homeMode = b.dataset.m; save(); renderHome(); } };
 $("#btn-custom").onclick = () => (homeMode() === "program" ? showView("view-coach") : openSheet("sheet-custom"));
@@ -429,6 +405,8 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   const inner = e.target.closest("button, input, form, a"); // un bouton dans une carte cliquable garde son action
   if (inner && inner !== b && b.contains(inner)) return;
+  if (b.dataset.pf) pfOpen.add(b.dataset.pf); // ouvre directement le bon réglage
+  if (b.dataset.pt) progTab = b.dataset.pt;
   showView(b.dataset.go);
 });
 
@@ -438,7 +416,7 @@ function showView(id) {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === id || (t.dataset.also || "").split(" ").includes(id)));
   $$(".train-seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === id));
   if (id === "view-today" && typeof renderToday === "function") { renderToday(); animateRings($("#today")); }
-  if (id === "view-history") renderHistory();
+  if (id === "view-history") renderProgress();
   if (id === "view-library") renderLibrary();
   if (id === "view-coach") { renderCoach(); if (coachMode === "diet") renderDietCoach(); }
   if (id === "view-home") renderHome();
@@ -583,7 +561,6 @@ function renderPrefs() {
     const v = (custom.levels || store.levels)[s.id];
     return `<div class="lv ${st.includes(s.id) ? "on" : ""}"><span class="lv-n">${s.emoji} ${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`;
   }).join("");
-  $("#c-talk").innerHTML = Object.entries(TALKS).map(([k, t]) => `<button class="chip ${store.talk === k ? "on" : ""}" data-t="${k}">${t.icon} ${t.label}</button>`).join("");
 }
 $("#c-style").onclick = (e) => {
   const b = e.target.closest("[data-s]"); if (!b) return;
@@ -594,15 +571,7 @@ $("#c-style").onclick = (e) => {
 $("#c-gearmode").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) { custom.gear = b.dataset.g; renderPrefs(); } };
 $("#c-format").onclick = (e) => { const b = e.target.closest("[data-o]"); if (b) { custom.format = b.dataset.o; renderPrefs(); } };
 $("#c-levels").onclick = (e) => { const b = e.target.closest("[data-l]"); if (b) { custom.levels[b.dataset.l] = +b.dataset.v; renderPrefs(); } };
-$("#c-talk").onclick = (e) => {
-  const b = e.target.closest("[data-t]"); if (!b) return;
-  store.talk = b.dataset.t; save(); renderPrefs();
-  if (store.talk !== "off") speak(store.talk === "full" ? SAY.talkFull : SAY.talkLight);
-  else Voice.stop();
-};
-
 function renderCustom() {
-  renderCoachPicks();
   const sp = todaySpec();
   custom = { focus: sp.focus, duration: sp.duration, styles: (sp.styles || store.styles).slice(), gear: sp.gear || store.gearMode, format: store.format, levels: { ...store.levels } };
   const draw = () => {
@@ -654,12 +623,14 @@ function openExercise(ex) {
 
 /* ================= Bibliothèque ================= */
 /* Triée par discipline, puis du plus facile au plus dur */
-let libFilter = "all", libDisc = "all";
+let libFilter = "all", libDisc = "all", libQ = "";
+const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+$("#lib-q").oninput = (e) => { libQ = plain(e.target.value.trim()); renderLibrary(); };
 const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement", emoji: "🔥" }, { id: "stretch", name: "Étirements", emoji: "🙆" }]);
 function renderLibrary() {
   const chip = (on, f, t) => `<button class="chip ${on ? "on" : ""}" data-f="${f}">${t}</button>`;
-  $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Toutes les disciplines") + DISCS.map((d) => chip(libDisc === d.id, d.id, `${d.emoji} ${d.name}`)).join("");
-  $("#lib-filter").innerHTML = chip(libFilter === "all", "all", "Tout le corps") + FOCUSES.filter((f) => f.id !== "full").map((f) => chip(libFilter === f.id, f.id, `${FOCUS_EMOJI[f.id]} ${f.name}`)).join("") + chip(libFilter === "equip", "equip", "🏋️ Avec matériel");
+  $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Tout") + DISCS.map((d) => chip(libDisc === d.id, d.id, `${d.emoji} ${d.name}`)).join("");
+  $("#lib-filter").innerHTML = chip(libFilter === "all", "all", "Toutes les zones") + FOCUSES.filter((f) => f.id !== "full").map((f) => chip(libFilter === f.id, f.id, `${FOCUS_EMOJI[f.id]} ${f.name}`)).join("") + chip(libFilter === "equip", "equip", "🏋️ Avec matériel");
   $("#lib-disc").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { libDisc = b.dataset.f; renderLibrary(); } };
   $("#lib-filter").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { libFilter = b.dataset.f; renderLibrary(); } };
   const inZone = (e) => libFilter === "all" || (libFilter === "equip" ? e.equip.length > 0 : e.parts.includes(libFilter));
@@ -667,20 +638,21 @@ function renderLibrary() {
     : d === "stretch" ? isStretch(e) || e.id in STRETCH_FOR
     : libDisc === "all" ? e.disc === d : e.styles.includes(d) && !isStretch(e) && e.disc !== "warmup";
   const grid = $("#lib-grid");
+  grid.onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { libDisc = b.dataset.f; renderLibrary(); window.scrollTo(0, 0); } };
   grid.innerHTML = "";
   let shown = 0;
   // « Toutes » : une section par discipline ; une seule discipline : une section par niveau
   const groups = libDisc === "all"
-    ? DISCS.map((d) => ({ t: `${d.emoji} ${d.name}`, list: EXERCISES.filter((e) => (d.id === "warmup" ? e.disc === "warmup" : inDisc(e, d.id))) }))
+    ? DISCS.map((d) => ({ id: d.id, t: `${d.emoji} ${d.name}`, list: EXERCISES.filter((e) => (d.id === "warmup" ? e.disc === "warmup" : inDisc(e, d.id))) }))
     : libDisc === "warmup" || libDisc === "stretch" ? [{ t: DISCS.find((d) => d.id === libDisc).name, list: EXERCISES.filter((e) => inDisc(e, libDisc)) }]
     : LEVELS.map((l, i) => ({ t: `Niveau ${i + 1} · ${l}`, list: EXERCISES.filter((e) => e.diff === i + 1 && inDisc(e, libDisc)) }));
   groups.forEach((g) => {
-    const list = g.list.filter(inZone).sort((a, b) => a.diff - b.diff);
+    const list = g.list.filter(inZone).filter((e) => !libQ || plain(e.name + " " + e.muscles).includes(libQ)).sort((a, b) => a.diff - b.diff);
     if (!list.length) return;
     const h = document.createElement("h3");
-    h.className = "lib-head"; h.innerHTML = `${esc(g.t)} <span>${list.length}</span>`;
+    h.className = "lib-head"; h.innerHTML = `${esc(g.t)} <span>${list.length}</span>${g.id && !libQ && list.length > 4 ? `<button class="link" data-f="${g.id}">Tout voir</button>` : ""}`;
     grid.appendChild(h);
-    list.forEach((ex) => {
+    (g.id && !libQ ? list.slice(0, 4) : list).forEach((ex) => {
       shown++;
       const b = document.createElement("button");
       b.className = "lib-card";
@@ -691,21 +663,7 @@ function renderLibrary() {
       Coach.create(b.querySelector(".stage")).setExercise(ex, focusOf(ex.parts.find((p) => p !== "warmup" && p !== "stretch") || "full").color);
     });
   });
-  if (!shown) grid.innerHTML = `<p class="hint lib-head">Aucun exercice ici. Change de zone ou de discipline.</p>`;
-}
-
-/* ================= Historique ================= */
-function renderHistory() { renderProgress(); }
-function renderHistoryOld() {
-  const ul = $("#history");
-  if (!store.history.length) { ul.innerHTML = `<li class="empty">Pas encore de séance. Lance-toi ! 💪</li>`; return; }
-  ul.innerHTML = store.history.slice().reverse().map((h) => {
-    const f = focusOf(h.focus);
-    const d = new Date(h.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-    return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${FOCUS_EMOJI[f.id]} ${f.name}</b>
-      <span class="meta">${d} · ${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div>
-      <span class="meta">${FEELS[h.feel]?.label || ""}</span></li>`;
-  }).join("");
+  if (!shown) grid.innerHTML = `<p class="hint lib-head">Aucun exercice trouvé. Essaie un autre mot ou une autre zone.</p>`;
 }
 
 /* ================= Lecteur de séance ================= */
@@ -1451,6 +1409,7 @@ function finishProgram() {
   ], () => { renderPlanCard(); askNext(); });
 }
 
+let progOpen = false;
 function renderCoachCard() {
   const pr = store.program;
   const el = $("#program-card");
@@ -1463,21 +1422,18 @@ function renderCoachCard() {
     weeks += `<div class="week"><span>Semaine ${w}</span>${ss.map((s) => `<div class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}" title="${focusOf(s.focus).name}">${FOCUS_EMOJI[s.focus]}</div>`).join("")}</div>`;
   }
   const av = store.profile.avoid.map((id) => byId(id)?.name).filter(Boolean);
-  el.innerHTML = `<div class="prog">
-    <span class="tag">${GOALS[pr.goal].emoji} ${GOALS[pr.goal].label}</span>
-    <h2>Semaine ${curWeek} sur ${pr.weeks}</h2>
-    <p class="sub">${pr.days} séances/semaine · ${pr.duration} min · ${store.format === "varie" ? "que des exercices différents" : "en circuit"}</p>
-    <div class="bar"><div style="width:${pct}%"></div></div>
-    <p class="sub">${pr.done}/${pr.sessions.length} séances faites</p>
+  el.innerHTML = `<details class="prog fold" ${progOpen ? "open" : ""}>
+    <summary><div class="pg-sum"><b>Semaine ${curWeek} sur ${pr.weeks}</b><small>${pr.done}/${pr.sessions.length} séances · ${pr.days} par semaine · ${pr.duration} min</small><div class="bar"><div style="width:${pct}%"></div></div></div>${ic("chev", "fold-c")}</summary>
     <div class="weeks">${weeks}</div>
     <div class="prog-gear">
-      <p><b>Style :</b> ${styleNames(store.styles)} <span class="muted">· pour le changer, dis-le moi</span></p>
-      <p><b>Niveau :</b> ${STYLES.map((s) => `${s.emoji} ${LEVELS[store.levels[s.id] - 1].toLowerCase()}`).join(" · ")}</p>
-      <p><b>Matériel :</b> ${gearSummary()}</p>
-      <button class="btn-small ghost" data-open="sheet-gear">🏋️ Modifier mon matériel</button>
+      <p><b>Style</b> ${styleNames(store.styles)}</p>
+      <p><b>Format</b> ${store.format === "varie" ? "que des exercices différents" : "en circuit"}</p>
+      <p><b>Matériel</b> ${gearSummary()}</p>
+      ${av.length ? `<p><b>Évités</b> ${av.join(", ")}</p>` : ""}
+      <p class="hint">Pour changer quelque chose, dis-le-moi dans la discussion.</p>
     </div>
-    ${av.length ? `<p class="avoid">Exercices évités : ${av.join(", ")}</p>` : ""}
-  </div>`;
+  </details>`;
+  el.firstElementChild.ontoggle = (e) => { progOpen = e.target.open; };
 }
 
 function renderCoach() {

@@ -200,7 +200,7 @@ document.addEventListener("click", (e) => {
     store.homeMode = "libre"; store.today = { date: dayKey(), focus: b.dataset.mtrain, duration: store.duration };
     save(); showView("view-home"); return toastMsg("Séance libre prête");
   }
-  if (at("[data-mview]")) { showView("view-history"); const c = $("#m-card"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 16); return; }
+  if (at("[data-mview]")) { progTab = "corps"; showView("view-history"); const c = $("#m-card"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 16); return; }
   if ((b = at("[data-sl]"))) { sleepDraft = clamp(sleepDraft + +b.dataset.sl, 0, 14); $("#f-h").textContent = hTxt(sleepDraft); return; }
   if (at("[data-forme-edit]")) { formeEdit = true; sleepDraft = formeSt()[dayKey()].h; return renderToday(); }
   if ((b = at("[data-mood]"))) {

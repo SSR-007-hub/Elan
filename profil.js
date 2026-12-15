@@ -44,40 +44,36 @@ function badges() {
 }
 
 /* ================= PROGRÈS ================= */
-let progRange = 8;
+let progRange = 8, progTab = "act", histAll = false;
+$("#prog-seg").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) { progTab = b.dataset.p; renderProgress(); } };
 function renderProgress() {
-  const H = store.history, el = $("#progress");
+  $$("#prog-seg button").forEach((b) => b.classList.toggle("on", b.dataset.p === progTab));
+  $("#progress").innerHTML = progTab === "corps" ? muscleCardHTML() + weightHTML() + sleepCardHTML()
+    : progTab === "niveau" ? xpCardHTML() + badgesHTML() + feelHTML() : activityHTML();
+}
+/* Activité : la semaine, les chiffres, les minutes, le calendrier, l'historique */
+function activityHTML() {
+  const H = store.history;
   const mins = H.reduce((a, h) => a + (h.minutes || 0), 0), { cur, best, days } = streaks();
   const ws = weekStart(), thisWeek = H.filter((h) => dOf(h) >= ws).length, goal = weekGoal();
-  const pct = Math.min(1, thisWeek / goal), R = 34, C = 2 * Math.PI * R;
-
-  // niveau (XP), anneau de la semaine + chiffres clés
-  let html = `${typeof xpCardHTML === "function" ? xpCardHTML() : ""}<section class="pg-week">
+  const pct = Math.min(1, thisWeek / goal), R = 34, C = 2 * Math.PI * R, left = goal - thisWeek;
+  let html = `<section class="pg-week">
     <svg viewBox="0 0 84 84" class="ring"><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
-    <div class="ring-t"><b>${thisWeek}/${goal}</b><span>cette semaine</span></div>
-    <div class="pg-wtxt"><b>${thisWeek >= goal ? "Objectif atteint 🎉" : `Encore ${goal - thisWeek} séance${goal - thisWeek > 1 ? "s" : ""}`}</b>
-      <span>pour ton objectif de ${goal} séances par semaine</span>
-      <button class="btn-small ghost" data-go="view-profile">Changer l'objectif</button></div>
+    <div class="ring-t"><b>${thisWeek}/${goal}</b></div>
+    <div class="pg-wtxt"><b>${left <= 0 ? "Objectif atteint 🎉" : `Encore ${left} séance${left > 1 ? "s" : ""}`}</b>
+      <span>cette semaine, pour ton objectif de ${goal}</span><button class="link" data-go="view-profile" data-pf="but">Modifier</button></div>
   </section>
   <section class="kpis">
     <div class="stat"><b>${H.length}</b><span>séance${H.length > 1 ? "s" : ""}</span></div>
     <div class="stat"><b>${mins >= 120 ? fmt1(mins / 60) + " h" : mins + " min"}</b><span>d'effort</span></div>
-    <div class="stat"><b>${cur}🔥</b><span>jour${cur > 1 ? "s" : ""} d'affilée</span></div>
-    <div class="stat"><b>${best}</b><span>meilleure série</span></div>
+    <div class="stat"><b>${cur} j</b><span>d'affilée · record ${best}</span></div>
   </section>`;
-
-  // récupération : muscles et sommeil
-  if (typeof muscleCardHTML === "function") html += muscleCardHTML() + sleepCardHTML();
-
-  if (!H.length) {
-    el.innerHTML = html + `<div class="card-p empty">Pas encore de séance : tes graphiques apparaîtront ici dès ta première séance. 💪<br><br><button class="btn-small" data-go="view-home">▶ Aller à ma séance</button></div>` + badgesHTML();
-    return;
-  }
+  if (!H.length) return html + `<div class="card-p empty">Tes graphiques apparaîtront ici dès ta première séance.<br><br><button class="btn-small" data-go="view-home">Aller à ma séance</button></div>`;
 
   // minutes par semaine
   const W = weeksBack(progRange).map(([a, b]) => ({ a, m: H.filter((h) => dOf(h) >= a && dOf(h) < b).reduce((s, h) => s + (h.minutes || 0), 0), n: H.filter((h) => dOf(h) >= a && dOf(h) < b).length }));
   const mx = Math.max(10, ...W.map((w) => w.m));
-  html += `<section class="card-p"><div class="cp-h"><h3>Minutes d'effort par semaine</h3>
+  html += `<section class="card-p"><div class="cp-h"><h3>Minutes par semaine</h3>
     <div class="chips"><button class="chip sm ${progRange === 8 ? "on" : ""}" data-r="8">8 sem.</button><button class="chip sm ${progRange === 26 ? "on" : ""}" data-r="26">6 mois</button></div></div>
     <div class="bars ${progRange > 8 ? "thin" : ""}">${W.map((w, i) => `<div class="bar-c" title="${w.n} séance(s)"><span class="bv">${w.m && progRange === 8 ? w.m : ""}</span><div class="bar ${i === W.length - 1 ? "now" : ""}" style="height:${(w.m / mx) * 100}%"></div>
       <span class="bl">${progRange === 8 || i % 4 === 0 ? w.a.getDate() + "/" + (w.a.getMonth() + 1) : ""}</span></div>`).join("")}</div></section>`;
@@ -91,52 +87,31 @@ function renderProgress() {
     const k = dayN(d), n = H.filter((h) => dayN(dOf(h)) === k).length;
     cells += `<span class="cal-d ${n ? "on" : ""} ${n > 1 ? "x2" : ""} ${k === t0 ? "today" : ""} ${k > t0 ? "fut" : ""}" title="${d.toLocaleDateString("fr-FR")}"></span>`;
   }
-  html += `<section class="card-p"><h3>Calendrier · 12 semaines</h3><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div>
-    <p class="hint">Chaque case est un jour. En vert : tu t'es entraîné ce jour-là.</p></section>`;
-
-  // répartition par zone
-  const byZ = FOCUSES.map((f) => ({ f, n: H.filter((h) => h.focus === f.id).length })).sort((a, b) => b.n - a.n);
-  const zmx = Math.max(1, ...byZ.map((z) => z.n));
-  const least = byZ.filter((z) => z.f.id !== "full").slice(-1)[0];
-  html += `<section class="card-p"><h3>Zones travaillées</h3>${byZ.map((z) => `<div class="zrow"><span class="zn">${FOCUS_EMOJI[z.f.id]} ${z.f.name}</span><div class="zt"><div style="width:${(z.n / zmx) * 100}%;background:${z.f.color}"></div></div><b>${z.n}</b></div>`).join("")}
-    ${H.length >= 4 && least ? `<p class="hint">💡 Tu as peu travaillé : <b>${least.f.name.toLowerCase()}</b>. Pense à l'ajouter dans une séance libre.</p>` : ""}</section>`;
-
-  // niveau et ressenti
-  const S = H.filter((h) => !h.run), last = S.slice(-12); // les runs n'ont pas de niveau
-  const feels = Object.keys(FEELS).map((k) => ({ k, n: S.filter((h) => h.feel === k).length }));
-  if (S.length) html += `<section class="card-p"><h3>Niveau et ressenti</h3>
-    <div class="lvl-line">${last.map((h) => `<div class="lp" title="${LEVELS[h.level - 1]}"><div style="height:${h.level * 20}%"></div><span>${FEELS[h.feel]?.emoji || "✅"}</span></div>`).join("")}</div>
-    <p class="hint">Tes ${last.length} dernières séances : la hauteur montre le niveau (1 à 5), l'émoji ton ressenti.</p>
-    <div class="feels">${feels.map((f) => `<div><span>${FEELS[f.k].emoji}</span><b>${f.n}</b><small>${FEELS[f.k].label}</small></div>`).join("")}</div>
-    <div class="lv-now">${STYLES.map((s) => `<span>${s.emoji} ${s.name} <b>${store.levels[s.id]}/5</b></span>`).join("")}</div></section>`;
-
-  // programme
-  const pr = store.program;
-  if (pr) {
-    const p = Math.round((pr.done / pr.sessions.length) * 100);
-    html += `<section class="card-p"><div class="cp-h"><h3>${GOALS[pr.goal].emoji} Mon programme</h3><b class="big-p">${p}%</b></div>
-      <div class="pbar"><div style="width:${p}%"></div></div><p class="hint">${pr.done} séances faites sur ${pr.sessions.length} · ${pr.weeks} semaines · ${GOALS[pr.goal].label.toLowerCase()}</p></section>`;
-  }
+  html += `<section class="card-p"><h3>12 dernières semaines</h3><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div></section>`;
 
   // exercices les plus faits
   const cnt = {};
   H.forEach((h) => (h.ids || []).forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; }));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ e: byId(id), n })).filter((x) => x.e);
-  if (top.length) html += `<section class="card-p"><h3>Tes exercices favoris</h3><ol class="top">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span><b>${x.n}×</b></li>`).join("")}</ol></section>`;
+  if (top.length) html += `<section class="card-p"><h3>Exercices favoris</h3><ol class="fav">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span><b>${x.n}×</b></li>`).join("")}</ol></section>`;
 
-  // poids
-  html += weightHTML();
-  html += badgesHTML();
-
-  // historique
-  html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, 60).map((h) => {
-    if (h.run) return `<li class="h-run" data-run="${h.run.id}"><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>🏃 ${km1(h.run.km)} km · ${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n}</b>
+  html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, histAll ? 300 : 6).map((h) => {
+    if (h.run) return `<li class="h-run" data-run="${h.run.id}"><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>Run · ${km1(h.run.km)} km · ${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n}</b>
       <span class="meta">${dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(h.run.secs)} · ${minSec(paceOf(h.run))} /km</span></div></li>`;
     const f = focusOf(h.focus), d = dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-    return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${FOCUS_EMOJI[f.id]} ${f.name}</b>
+    return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${f.name}</b>
       <span class="meta">${d} · ${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div><span class="meta">${FEELS[h.feel]?.label || ""}</span></li>`;
-  }).join("")}</ul>`;
-  el.innerHTML = html;
+  }).join("")}</ul>${H.length > 6 && !histAll ? `<button class="btn-ghost more" data-hist>Voir les ${H.length} séances</button>` : ""}`;
+  return html;
+}
+/* Niveau : comment se passent les séances (les runs n'ont pas de niveau) */
+function feelHTML() {
+  const S = store.history.filter((h) => !h.run), last = S.slice(-12); if (!S.length) return "";
+  const feels = Object.keys(FEELS).map((k) => ({ k, n: S.filter((h) => h.feel === k).length }));
+  return `<section class="card-p"><h3>Ton ressenti</h3>
+    <div class="lvl-line">${last.map((h) => `<div class="lp" title="${LEVELS[h.level - 1]}"><div style="height:${h.level * 20}%"></div><span>${FEELS[h.feel]?.emoji || "✅"}</span></div>`).join("")}</div>
+    <p class="hint">Tes ${last.length} dernières séances. Plus la barre est haute, plus le niveau était élevé.</p>
+    <div class="feels">${feels.map((f) => `<div><span>${FEELS[f.k].emoji}</span><b>${f.n}</b><small>${FEELS[f.k].label}</small></div>`).join("")}</div></section>`;
 }
 function badgesHTML() {
   const B = badges(), got = B.filter((b) => b[2]).length;
@@ -145,20 +120,24 @@ function badgesHTML() {
 }
 function weightHTML() {
   const b = profileData().body;
-  if (!b.length) return `<section class="card-p"><h3>⚖️ Mon poids</h3><p class="hint">Ajoute ton poids dans l'onglet Profil pour suivre son évolution ici.</p><button class="btn-small ghost" data-go="view-profile">Ajouter mon poids</button></section>`;
+  if (!b.length) return `<section class="card-p"><h3>${ib("scale", "var(--fat)")} Poids</h3><p class="hint">Ajoute ton poids dans l'onglet Profil pour suivre son évolution ici.</p><button class="btn-small ghost" data-go="view-profile" data-pf="moi">Ajouter mon poids</button></section>`;
   const pts = b.slice(-20), lo = Math.min(...pts.map((x) => x.kg)) - 1, hi = Math.max(...pts.map((x) => x.kg)) + 1;
   const X = (i) => (pts.length === 1 ? 150 : 12 + (i * 276) / (pts.length - 1)), Y = (kg) => 90 - ((kg - lo) / (hi - lo)) * 76;
   const diff = pts[pts.length - 1].kg - pts[0].kg;
-  return `<section class="card-p"><div class="cp-h"><h3>⚖️ Mon poids</h3><b class="big-p">${fmt1(pts[pts.length - 1].kg)} kg</b></div>
+  return `<section class="card-p"><div class="cp-h"><h3>${ib("scale", "var(--fat)")} Poids</h3><b class="big-p">${fmt1(pts[pts.length - 1].kg)} kg</b></div>
     <svg viewBox="0 0 300 100" class="wchart"><polyline points="${pts.map((p, i) => X(i) + "," + Y(p.kg)).join(" ")}"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.kg)}" r="3.5"/>`).join("")}</svg>
     <p class="hint">${pts.length > 1 ? `${diff > 0 ? "+" : ""}${fmt1(diff)} kg depuis le ${new Date(pts[0].d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Ajoute d'autres pesées pour voir la courbe."}</p></section>`;
 }
 $("#progress").onclick = (e) => {
   const r = e.target.closest("[data-r]"); if (r) { progRange = +r.dataset.r; renderProgress(); return; }
+  if (e.target.closest("[data-hist]")) { histAll = true; renderProgress(); return; }
   const x = e.target.closest("[data-ex]"); if (x) openExercise(byId(x.dataset.ex));
 };
 
 /* ================= PROFIL ================= */
+const pfOpen = new Set(); // réglages dépliés
+const fold = (id, icon, col, title, val, body) => `<details class="card-p fold" data-fold="${id}" ${pfOpen.has(id) ? "open" : ""}><summary>${ib(icon, col)}<b>${title}</b><small>${val}</small>${ic("chev", "fold-c")}</summary><div class="fold-b">${body}</div></details>`;
+$("#profile").addEventListener("toggle", (e) => { const k = e.target.dataset.fold; if (k) pfOpen[e.target.open ? "add" : "delete"](k); }, true);
 function renderProfile() {
   const p = profileData(), el = $("#profile");
   const name = p.name || "";
@@ -170,10 +149,10 @@ function renderProfile() {
   el.innerHTML = `
   <section class="pf-head">
     <div class="avatar">${name ? esc(name[0].toUpperCase()) : "🙂"}</div>
-    <div><h2>${name ? esc(name) : "Ton profil"}</h2><p class="sub">Membre depuis ${since} · ${store.history.length} séance${store.history.length > 1 ? "s" : ""}</p></div>
+    <div><h2>${name ? esc(name) : "Ton profil"}</h2><p class="sub">Depuis ${since} · ${store.history.length} séance${store.history.length > 1 ? "s" : ""}</p></div>
   </section>
 
-  <section class="card-p"><h3>👤 Moi</h3>
+  ${fold("moi", "user", "var(--accent)", "Moi", [p.age && p.age + " ans", p.height && p.height + " cm", lastW && fmt1(lastW.kg) + " kg"].filter(Boolean).join(" · ") || "À compléter", `
     <label class="fld"><span>Prénom</span><input id="pf-name" value="${esc(name)}" placeholder="Ton prénom" maxlength="20" autocomplete="given-name"></label>
     <div class="fld"><span>Sexe · pour le calcul de tes besoins</span><div class="chips wrap">${sexChips}</div></div>
     <div class="fld2">
@@ -182,23 +161,20 @@ function renderProfile() {
     </div>
     <div class="fld"><span>Poids</span><div class="w-add"><input id="pf-kg" type="text" inputmode="decimal" placeholder="${lastW ? fmt1(lastW.kg) : "kg"}"><button class="btn-small" id="pf-kg-add">Enregistrer</button></div>
       <p class="hint">${lastW ? `Dernière pesée : ${fmt1(lastW.kg)} kg le ${new Date(lastW.d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}${imc ? ` · IMC ${fmt1(imc)}` : ""}. La courbe est dans « Progrès ».` : "Pèse-toi de temps en temps : ta courbe apparaîtra dans « Progrès »."}</p></div>
-    <p class="hint">🔒 Ces informations restent sur ton téléphone.</p>
-  </section>
+    <p class="hint">Ces informations restent sur ton téléphone.</p>`)}
 
-  <section class="card-p"><h3>🎯 Mon objectif</h3>
+  ${fold("but", "target", "var(--prot)", "Mon objectif", `${goal} séance${goal > 1 ? "s" : ""} par semaine`, `
     ${pr ? `<p><b>${GOALS[pr.goal].emoji} ${GOALS[pr.goal].label}</b><br><span class="muted">Programme de ${pr.weeks} semaines · ${pr.done}/${pr.sessions.length} séances</span></p>` : `<p class="muted">Pas encore de programme.</p>`}
-    <button class="btn-small ghost" data-go="view-coach">💬 ${pr ? "Changer avec le coach" : "Créer mon programme"}</button>
+    <button class="btn-small ghost" data-go="view-coach">${pr ? "Changer avec le coach" : "Créer mon programme"}</button>
     <p class="label">Séances par semaine</p>
     <div class="chips wrap" id="pf-goal">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="chip ${n === goal ? "on" : ""}" data-n="${n}">${n}</button>`).join("")}</div>
-    <p class="hint">Sert à suivre ta semaine dans « Progrès »${pr ? " (ton programme en prévoit " + pr.days + ")" : ""}.</p>
-  </section>
+    ${pr ? `<p class="hint">Ton programme en prévoit ${pr.days}.</p>` : ""}`)}
 
-  <section class="card-p"><h3>📶 Mes niveaux</h3>
+  ${fold("niv", "chart", "var(--carb)", "Mes niveaux", LEVELS[store.level - 1], `
     <div id="pf-levels">${STYLES.map((s) => { const v = store.levels[s.id]; return `<div class="lv on"><span class="lv-n">${s.emoji} ${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`; }).join("")}</div>
-    <p class="hint">Le coach les ajuste aussi selon ton ressenti après chaque séance.</p>
-  </section>
+    <p class="hint">Le coach les ajuste aussi selon ton ressenti après chaque séance.</p>`)}
 
-  <section class="card-p"><h3>🤸 Mes séances</h3>
+  ${fold("sea", "dumbbell", "var(--kcal)", "Mes séances", `${store.duration} min · ${styleNames(store.styles)}`, `
     <p class="label">Style</p>
     <div class="chips wrap" id="pf-style">${STYLES.map((s) => `<button class="chip ${store.styles.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.emoji} ${s.name}</button>`).join("")}</div>
     <p class="label">Durée habituelle</p>
@@ -207,17 +183,16 @@ function renderProfile() {
     <div class="chips wrap" id="pf-format">${Object.entries(FORMATS).map(([k, f]) => `<button class="chip ${store.format === k ? "on" : ""}" data-o="${k}">${f.label}</button>`).join("")}</div>
     <p class="label">Matériel</p>
     <p class="hint">${gearSummary()}</p>
-    <button class="btn-small ghost" data-open="sheet-gear">🏋️ Gérer mon matériel</button>
-  </section>
+    <button class="btn-small ghost" data-open="sheet-gear">Gérer mon matériel</button>`)}
 
-  <section class="card-p"><h3>🗣️ Mon coach</h3>
+  ${fold("coa", "chat", "var(--water)", "Mon coach", `${store.coach === "m" ? "Homme" : "Femme"} · ${TALKS[store.talk].label.toLowerCase()}`, `
     <div class="chips wrap coach-pick"></div>
     <p class="label">Le coach parle</p>
     <div class="chips wrap" id="pf-talk">${Object.entries(TALKS).map(([k, t]) => `<button class="chip ${store.talk === k ? "on" : ""}" data-t="${k}">${t.icon} ${t.label}</button>`).join("")}</div>
-  </section>
+    <p class="hint">Il parle par-dessus ta musique sans la couper. Sur iPhone, désactive le mode silencieux pour l'entendre.</p>`)}
 
-  ${(p.avoid = p.avoid || []).length ? `<section class="card-p"><h3>⚠️ Exercices évités</h3><p class="hint">Le coach ne te les propose plus. Touche-en un pour le remettre.</p>
-    <div class="chips wrap" id="pf-avoid">${p.avoid.map((id) => byId(id)).filter(Boolean).map((e) => `<button class="chip sm" data-a="${e.id}">${esc(e.name)} ✕</button>`).join("")}</div></section>` : ""}
+  ${(p.avoid = p.avoid || []).length ? fold("evi", "minus", "var(--danger)", "Exercices évités", p.avoid.length, `<p class="hint">Le coach ne te les propose plus. Touche-en un pour le remettre.</p>
+    <div class="chips wrap" id="pf-avoid">${p.avoid.map((id) => byId(id)).filter(Boolean).map((e) => `<button class="chip sm" data-a="${e.id}">${esc(e.name)} ✕</button>`).join("")}</div>`) : ""}
 
   ${Sante.html()}
 

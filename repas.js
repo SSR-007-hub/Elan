@@ -49,7 +49,7 @@ function dayMenu(dk) {
   const prevDay = (() => { const x = new Date(dk + "T12:00"); x.setDate(x.getDate() - 1); return dayKey(x); })();
   for (const s of slotsOf()) {
     const roll = store.meals.rolls[dk + "|" + s.id] || 0;
-    const r = rng(dk + s.id + roll + d.type + d.excl.join() + N.goal);
+    const r = rng(dk + s.id + d.type + d.excl.join() + N.goal);
     let list = RECIPES.filter((x) => x.m === s.m && allowed(x) && !out.some((o) => o.r === x));
     if (!list.length) list = RECIPES.filter((x) => x.m === s.m && allowed(x));
     if (!list.length) { out.push({ s, r: null }); continue; }
@@ -57,8 +57,8 @@ function dayMenu(dk) {
     const yest = prevDay >= dayKey() ? pickName(prevDay, s.id) : null;
     const want = N.kcal * s.share;
     const pr = (x) => { const m = macros(ingOf(x)); return Math.max(0, pTarget - (m.p * 4) / m.k) * 9; };
-    const score = (x) => r() + pr(x) + Math.abs(Math.log(want / macros(ingOf(x)).k)) * 1.6 + (x.id === yest ? 2 : 0) + (d.type === "flexi" && hasMeat(x) && out.some((o) => o.r && hasMeat(o.r)) ? 3 : 0) - (trained && x.sport && !roll ? 5 : 0);
-    const best = list.map((x) => [score(x), x]).sort((a, b) => a[0] - b[0])[0][1];
+    const score = (x) => r() + pr(x) + Math.abs(Math.log(want / macros(ingOf(x)).k)) * 1.6 + (x.id === yest ? 2 : 0) + (d.type === "flexi" && hasMeat(x) && out.some((o) => o.r && hasMeat(o.r)) ? 3 : 0) - (trained && x.sport ? 5 : 0);
+    const best = list.map((x) => [score(x), x]).sort((a, b) => a[0] - b[0])[roll % list.length][1]; // « Autre idée » : le plat suivant
     const ing = ingOf(best), base = macros(ing).k;
     const share = s.share * (N.kcal > 2600 && s.id === "gouter" ? 1.4 : 1);
     const f = clamp(Math.round(((N.kcal * share) / base) * 20) / 20, 0.6, 2);
@@ -87,59 +87,39 @@ function qty(id, g, raw = false) {
 }
 
 /* ================= écran ================= */
-let mealTab = "journal";
+let mealTab = "journal", menuOff = 0;
 function renderMeals() {
   dietSt();
   $$("#meal-seg button").forEach((b) => b.classList.toggle("on", b.dataset.t === mealTab));
   const el = $("#meals");
   if (mealTab === "journal") { el.innerHTML = journalHTML(); animateRings(el); }
-  else if (mealTab === "semaine") el.innerHTML = weekHTML();
   else if (mealTab === "courses") el.innerHTML = shopHTML();
-  else el.innerHTML = todayHTML();
+  else el.innerHTML = menusHTML();
   if (typeof xpCheck === "function") xpCheck();
 }
-function todayHTML() {
-  const dk = dayKey(), N = needs(dk), menu = dayMenu(dk), nt = nutriSt();
-  const tot = menu.reduce((a, m) => { if (m.mac) ["k", "p", "c", "f"].forEach((k) => (a[k] += m.mac[k])); return a; }, { k: 0, p: 0, c: 0, f: 0 });
-  const d = dietSt(), G = N.G;
-  const bar = (v, max, lab, col) => `<div class="mac"><div class="mac-h"><span>${lab}</span><b>${Math.round(v)} / ${max} g</b></div><div class="mac-t"><div style="width:${Math.min(100, (v / max) * 100)}%;background:${col}"></div></div></div>`;
-  const trained = store.history.some((h) => dayKey(new Date(h.date)) === dk);
-  const tip = trained ? "💪 Tu t'es entraîné aujourd'hui : un repas avec des protéines et des féculents dans les 2 heures aide tes muscles à récupérer."
-    : N.train ? "🏋️ Jour de séance : plus de féculents aujourd'hui. Mange un repas ou une collation 1 à 2 h avant ton entraînement."
-    : "😴 Jour de repos : un peu moins de féculents, autant de protéines et beaucoup de légumes.";
-  const ruleTip = G.rules[(new Date().getDate()) % G.rules.length];
-  const w = store.meals.water[dk] || 0, glasses = Math.ceil((N.water * 1000) / 250);
+function menusHTML() {
+  const d0 = dayDate(menuOff), dk = dayKey(d0), N = needs(dk), menu = dayMenu(dk), nt = nutriSt(), d = dietSt();
+  const tot = menu.reduce((a, m) => { if (m.mac) { a.k += m.mac.k; a.p += m.mac.p; } return a; }, { k: 0, p: 0 });
+  const tip = N.train ? "Jour de séance : plus de féculents. Mange 1 à 2 h avant, puis des protéines dans les 2 h après." : "Jour de repos : un peu moins de féculents, autant de protéines, beaucoup de légumes.";
   return `
-  <section class="card-p need">
-    <div class="cp-h"><h3>${G.emo} ${G.n}${nt.start ? ` · semaine ${Math.min(N.week, nt.weeks)}/${nt.weeks}` : ""}</h3><button class="btn-small ghost" data-open="sheet-diet">⚙️</button></div>
-    <div class="seg day-seg"><button class="${N.train ? "on" : ""}" data-day="1">🏋️ Jour de séance</button><button class="${N.train ? "" : "on"}" data-day="0">😴 Jour de repos</button></div>
-    <div class="kcal"><b>${N.kcal}</b><span>kcal aujourd'hui</span></div>
-    ${bar(tot.p, N.prot, "Protéines", "#ff8a3d")}${bar(tot.c, N.carb, "Glucides", "#3dd6ff")}${bar(tot.f, N.fat, "Lipides", "#ffd23d")}
-    <p class="hint">Le menu ci-dessous apporte environ <b>${Math.round(tot.k / 10) * 10} kcal</b>. ${DIETS[d.type].emo} ${DIETS[d.type].n}${d.excl.length ? " · " + d.excl.map((x) => EXCLUDES[x].toLowerCase()).join(", ") : ""}</p>
-    ${N.miss.length ? `<p class="hint warn">Calcul approximatif : ajoute ton ${N.miss.join(", ")} dans le Profil pour qu'il soit plus juste. <button class="link" data-go="view-profile">Compléter</button></p>` : ""}
+  <div class="day-pick">${Array.from({ length: 7 }, (_, o) => { const x = dayDate(o); return `<button class="${o === menuOff ? "on" : ""}" data-moff="${o}"><small>${o ? x.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "") : "Auj."}</small><b>${x.getDate()}</b></button>`; }).join("")}</div>
+  <section class="card-p menu-sum">
+    <div class="ms-k"><b>${kf(Math.round(tot.k / 10) * 10)}</b><span>kcal au menu · objectif ${kf(N.kcal)}</span></div>
+    <div class="ms-k"><b>${Math.round(tot.p)} g</b><span>protéines · objectif ${N.prot} g</span></div>
+    ${menuOff === 0 ? `<div class="seg day-seg"><button class="${N.train ? "on" : ""}" data-day="1">Jour de séance</button><button class="${N.train ? "" : "on"}" data-day="0">Jour de repos</button></div>` : ""}
+    <p class="hint">${tip}${d.type !== Object.keys(DIETS)[0] || d.excl.length ? ` Menu adapté : ${[d.type !== Object.keys(DIETS)[0] && DIETS[d.type].n, ...d.excl.map((x) => EXCLUDES[x])].filter(Boolean).join(", ").toLowerCase()}.` : ""}</p>
+    ${N.miss.length ? `<p class="hint warn">Calcul approximatif : ajoute ton ${N.miss.join(", ")} dans le Profil pour qu'il soit plus juste. <button class="link" data-go="view-profile" data-pf="moi">Compléter</button></p>` : ""}
     ${N.minor ? `<p class="hint">Avant 18 ans, on ne propose pas de régime pour maigrir : ton corps a besoin de toute son énergie pour grandir.</p>` : ""}
   </section>
   ${nt.start ? "" : `<section class="card-p nut-cta"><b>🥗 Pas encore de programme diététique</b><p class="hint">Prise de masse, sèche, perte de poids… Le coach calcule tes calories jour par jour et les ajuste chaque semaine selon ton poids.</p><button class="btn-small" id="go-diet">💬 Créer mon programme avec le coach</button></section>`}
-  <p class="coach-msg">${tip}<br><br>💡 ${ruleTip}</p>
-  <h3 class="section-title">Menu du jour</h3>
   <div class="meal-list">${menu.map((m) => mealCard(m, dk)).join("")}</div>
   <p class="hint disc">Ces chiffres sont des estimations pour une personne en bonne santé, pas un avis médical. En cas de maladie, de grossesse, de troubles alimentaires ou de doute, demande conseil à un médecin ou un diététicien.</p>`;
 }
 function mealCard(m, dk) {
   if (!m.r) return `<div class="meal empty"><span class="m-slot">${m.s.emo} ${m.s.n}</span><p class="hint">Aucune recette ne correspond à tes réglages.</p></div>`;
   return `<div class="meal" data-meal="${dk}|${m.s.id}"><span class="m-emo">${m.r.emo}</span><div class="m-main"><span class="m-slot">${m.s.emo} ${m.s.n}</span><b>${esc(m.r.n)}</b>
-    <span class="meta">${Math.round(m.mac.k / 10) * 10} kcal · ${Math.round(m.mac.p)} g de protéines · ⏱ ${m.r.min} min</span></div>
-    ${dk === dayKey() ? (jAteMenu(dk, m.s.id) ? `<span class="m-ate">✓</span>` : `<button class="m-roll eat" data-eat="${dk}|${m.s.id}" aria-label="Je l'ai mangé">✓</button>`) : ""}<button class="m-roll" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">🔀</button></div>`;
-}
-function weekHTML() {
-  let h = `<p class="hint">Ton menu des 7 prochains jours. Touche un plat pour la recette, 🔀 pour en changer.</p>`;
-  for (let o = 0; o < 7; o++) {
-    const d = dayDate(o), dk = dayKey(d), menu = dayMenu(dk);
-    const t = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
-    h += `<section class="card-p wk"><h3>${o === 0 ? "Aujourd'hui" : o === 1 ? "Demain" : t[0].toUpperCase() + t.slice(1)}</h3>
-      ${menu.map((m) => (m.r ? `<div class="wk-r" data-meal="${dk}|${m.s.id}"><span class="wk-s">${m.s.emo}</span><span class="wk-n">${m.r.emo} ${esc(m.r.n)}</span><button class="m-roll sm" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">🔀</button></div>` : "")).join("")}</section>`;
-  }
-  return h;
+    <span class="meta">${Math.round(m.mac.k / 10) * 10} kcal · ${Math.round(m.mac.p)} g prot. · ${m.r.min} min</span></div>
+    ${dk === dayKey() ? (jAteMenu(dk, m.s.id) ? `<span class="m-ate">${ic("check")}</span>` : `<button class="m-roll eat" data-eat="${dk}|${m.s.id}" aria-label="Je l'ai mangé">${ic("check")}</button>`) : ""}<button class="m-roll" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">${ic("shuffle")}</button></div>`;
 }
 function shopHTML() {
   const days = store.meals.days || 7, tot = {};
@@ -198,6 +178,7 @@ $("#meals").addEventListener("click", (e) => {
   const day = e.target.closest("[data-day]");
   if (day) { nutriSt().days[dayKey()] = day.dataset.day === "1"; save(); renderMeals(); return; }
   if (e.target.id === "go-diet") { showView("view-coach"); setCoachMode("diet"); return; }
+  const mo = e.target.closest("[data-moff]"); if (mo) { menuOff = +mo.dataset.moff; renderMeals(); return; }
   const roll = e.target.closest("[data-roll]");
   if (roll) { rollMeal(roll.dataset.roll); renderMeals(); return; }
   const m = e.target.closest("[data-meal]"); if (m) { openRecipe(m.dataset.meal); return; }

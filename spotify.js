@@ -216,7 +216,6 @@ async function refreshMusic() {
   const st = await spPlayer();
   const item = st && st.item;
   const playing = !!(st && st.is_playing);
-  spLastPlaying = playing;
   const title = item ? item.name : "Rien en cours";
   const artist = item ? ((item.artists || []).map((a) => a.name).join(", ") || (item.show && item.show.name) || "") : "Ouvre Spotify et lance un son";
   const imgs = item && (item.album ? item.album.images : item.images);
@@ -242,22 +241,5 @@ function musicSessionStart() {
 }
 function musicSessionStop() { clearInterval(musicTimer); }
 
-/* ---------- La musique reste prioritaire ----------
-   Si iOS met Spotify en pause pendant que le coach parle, on la relance tout de suite après
-   (compte Premium connecté : c'est le seul cas où une autre app peut relancer Spotify). */
-let spLastPlaying = false, spWasPlaying = false, spGuardAt = 0;
-function musicBeforeSpeech() { spWasPlaying = spLastPlaying; }
-function musicAfterSpeech() {
-  if (!RUN || !spWasPlaying || !sp.connected() || !sp.premium()) return;
-  setTimeout(async () => {
-    if (Date.now() - spGuardAt < 4000) return;
-    const st = await spPlayer();
-    if (st && st.item && !st.is_playing) {
-      spGuardAt = Date.now();
-      try { await sp.api("/me/player/play", { method: "PUT" }); } catch {}
-      setTimeout(refreshMusic, 700);
-    }
-  }, 800);
-}
 
 sp.callback();

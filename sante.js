@@ -62,7 +62,7 @@ const Sante = (() => {
 
   function html() {
     const s = st();
-    if (!native) return `<section class="card-p"><h3>❤️ App Santé</h3><p class="hint">La connexion à l'app Santé de l'iPhone marche uniquement dans l'appli iPhone Élan, pas dans la version web.</p></section>`;
+    if (!native) return ""; // seulement dans l'appli iPhone
     if (!s.on) return `<section class="card-p"><h3>❤️ App Santé</h3><p class="hint">Connecte Élan à l'app Santé : tes séances y sont enregistrées comme entraînements, avec l'eau et ton poids. Élan récupère aussi ton poids, ta taille, ton âge et tes pas.</p>
       ${s.err ? `<p class="hint warn">${esc(s.err)}</p>` : ""}<button class="btn-small" id="hk-connect">❤️ Connecter l'app Santé</button></section>`;
     const t = s.today && s.today.d === dayKey() ? s.today : null;

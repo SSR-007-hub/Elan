@@ -260,11 +260,9 @@ function nutriCardHTML() {
   const tr = weightTrend(), fmt = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
   const ended = nutriWeek() > n.weeks;
   return `<div class="prog">
-    <span class="tag">${G.emo} ${G.n}</span>
-    <h2>${ended ? "Programme terminé 🎉" : `Semaine ${wk} sur ${n.weeks}`}</h2>
-    <div class="bar"><div style="width:${ended ? 100 : pct}%"></div></div>
-    <div class="nut-k"><div><b>${needsFor(true).kcal}</b><span>kcal · jour de séance</span></div><div><b>${needsFor(false).kcal}</b><span>kcal · jour de repos</span></div><div><b>${N.prot} g</b><span>protéines</span></div></div>
-    <p class="sub">${now ? `Poids : <b>${fmt(now)} kg</b>${diff !== null ? ` (${diff > 0 ? "+" : ""}${fmt(diff)} kg depuis le début)` : ""}` : "Donne-moi ton poids pour suivre ton évolution."}${tr ? ` · tendance ${tr.rate > 0 ? "+" : ""}${fmt(tr.rate)} % / semaine` : ""}</p>
+    <div class="pg-sum"><b>${ended ? "Programme terminé 🎉" : `Semaine ${wk} sur ${n.weeks}`}</b><div class="bar"><div style="width:${ended ? 100 : pct}%"></div></div></div>
+    <div class="nut-k"><div><b>${nf(needsFor(true).kcal)}</b><span>kcal · séance</span></div><div><b>${nf(needsFor(false).kcal)}</b><span>kcal · repos</span></div><div><b>${N.prot} g</b><span>protéines</span></div></div>
+    <p class="hint">${now ? `${fmt(now)} kg${diff !== null ? ` (${diff > 0 ? "+" : ""}${fmt(diff)} kg depuis le début)` : ""}` : "Donne-moi ton poids pour suivre ton évolution."}${tr ? ` · tendance ${tr.rate > 0 ? "+" : ""}${fmt(tr.rate)} % par semaine` : ""}</p>
     ${ended ? `<p class="sub">${n.goal === "seche" ? "Après une sèche, on repasse en maintien quelques semaines." : "Tu peux continuer ou choisir un nouvel objectif."}</p>` : ""}
   </div>`;
 }
