@@ -22,6 +22,7 @@ function xpTotal() {
   const W = (store.meals && store.meals.water) || {};
   Object.entries(W).forEach(([dk, n]) => { if (n >= 8) xp += 20; else if (n >= 4) xp += 10; });
   (store.profile.body || []).forEach(() => (xp += 15));
+  xp += Object.keys(store.forme || {}).length * 5; // forme du jour notée
   // série : 10 XP par jour d'affilée au-delà du premier
   const days = [...new Set(store.history.map((h) => dayKey(new Date(h.date))))].sort();
   for (let i = 1; i < days.length; i++) if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 === 1) xp += 10;
@@ -66,7 +67,7 @@ function xpCardHTML() {
   const I = xpInfo();
   return `<section class="card-p xp-card"><div class="xp-top"><span class="xp-big">${I.n}</span><div><small>Niveau ${I.n}</small><b>${I.title}</b><span>${I.xp} XP · encore ${I.need - I.into} XP pour le niveau ${I.n + 1}</span></div></div>
     <div class="xp-bar"><em style="width:${Math.round(I.p * 100)}%"></em></div>
-    <div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span></div></section>`;
+    <div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span><span>${ic("moon")} Forme du jour <b>+5</b></span></div></section>`;
 }
 
 /* ================= SAUVEGARDE ================= */

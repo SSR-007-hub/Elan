@@ -64,6 +64,7 @@ const Savoir = (() => {
   /* ---------- tes données ---------- */
   function personal(t) {
     const p = store.profile || {}, h = store.history || [];
+    const fa = formeAnswer(t); if (fa) return fa;
     if (/(prochaine seance|seance du jour|seance d aujourd hui|je fais quoi|on fait quoi|qu est ce que je fais|programme du jour|aujourd hui (je|on) (fais|fait))/.test(t)) {
       const s = todaySpec();
       return [`Aujourd'hui : ${FOCUS_EMOJI[s.focus] || ""} ${focusOf(s.focus).name}, ${s.duration} min${s.src === "program" ? `, séance ${s.idx + 1} de ton programme` : ""}. Elle t'attend dans l'onglet Accueil 💪`];

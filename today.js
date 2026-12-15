@@ -11,7 +11,7 @@ function renderToday() {
   const name = store.profile.name || "";
   const doneToday = store.history.filter((x) => dayKey(new Date(x.date)) === dk);
   const minDone = doneToday.reduce((a, x) => a + (x.minutes || 0), 0);
-  const minGoal = pr ? pr.duration : store.duration || 20;
+  const minGoal = today.spec.easy ? today.duration : pr ? pr.duration : store.duration || 20;
   const water = (store.meals.water[dk] || 0) * 0.25;
   const rings = [
     { v: minDone / minGoal, col: "var(--accent)", lab: "Bouger", val: `${minDone} / ${minGoal} min` },
@@ -79,6 +79,8 @@ function renderToday() {
 
   <section class="d-week">${days.map((d) => `<div class="${d.cls}"><small>${d.l}</small><span>${d.cls.startsWith("done") ? ic("check") : d.n}</span></div>`).join("")}</section>
   <div class="d-wsum"><span>${ic("calendar")} <b>${thisW}/${weekGoal()}</b> séances cette semaine</span>${streak > 1 ? `<span class="d-streak">${ic("flame")} ${streak} jours</span>` : ""}</div>
+
+  ${formeCardHTML()}
 
   ${sess}
   <button class="j-add run-add" data-run-new>${ic("run")} Ajouter un run</button>

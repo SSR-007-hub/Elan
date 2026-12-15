@@ -1039,3 +1039,39 @@ button:active { transform: scale(.96); }
 :root[data-theme="light"] .run-row { background: #fff; border-color: rgba(18,21,26,.06); }
 :root[data-theme="light"] :is(.run-recs button, .run-grid > div) { background: rgba(18,21,26,.05); }
 :root[data-theme="light"] { --water: #0e8fdc; }
+
+/* ---------- v26 : carte des muscles, sommeil et forme ---------- */
+:root { --m1: #5fd38a; --m2: #ffb43d; --m3: #ff5a6e; }
+:root[data-theme="light"] { --m1: #2fae62; --m2: #e08a00; --m3: #e0364d; }
+.m-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.m-maps figure { margin: 0; text-align: center; }
+.m-maps svg { height: 270px; width: 100%; }
+.m-maps figcaption { font-size: 12px; color: var(--muted); }
+.b-base { fill: color-mix(in srgb, var(--muted) 26%, var(--card)); }
+.b-m { cursor: pointer; stroke: var(--card); stroke-width: 1; transition: fill .3s; }
+.m-leg { display: flex; justify-content: center; gap: 16px; margin: 10px 0 12px; font-size: 12.5px; color: var(--muted); }
+.m-leg i, .m-list i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
+.m-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-list button { display: inline-flex; align-items: center; padding: 8px 11px; border-radius: 99px; font-size: 13px; font-weight: 650; color: var(--text); background: rgba(127,135,150,.12); border: 1px solid transparent; }
+.m-list button.on { border-color: var(--text); }
+.m-info { margin-top: 12px; padding: 14px; border-radius: 16px; background: rgba(127,135,150,.1); display: grid; gap: 8px; }
+.m-info > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.m-info b { font-size: 16px; } .m-info span { font-size: 13px; font-weight: 700; } .m-info p { margin: 0; font-size: 14px; color: var(--muted); }
+.f-card { display: grid; gap: 12px; }
+.f-card h3 { margin: 0; }
+.f-sleep { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.f-sleep > div { display: flex; align-items: center; gap: 8px; flex: none; }
+.f-sleep b { min-width: 66px; text-align: center; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.f-sleep button { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(127,135,150,.15); color: var(--text); }
+.f-q { font-size: 14px; }
+.f-moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.f-moods button { display: grid; gap: 4px; justify-items: center; padding: 10px 2px; border-radius: 16px; font-size: 12px; font-weight: 650; color: var(--text); background: rgba(127,135,150,.12); }
+.f-moods button span { font-size: 26px; line-height: 1.1; }
+.f-moods .on { outline: 2px solid var(--accent); }
+.f-done { grid-template-columns: 74px 1fr; align-items: center; }
+.f-ring { position: relative; width: 74px; height: 74px; } .f-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 850; }
+.f-txt small { color: var(--muted); font-size: 12px; } .f-txt b { display: block; font-size: 17px; font-weight: 800; } .f-txt p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.f-foot, .f-acts { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--muted); }
+.f-foot button { margin-left: auto; padding: 6px 0 6px 12px; color: var(--text); font-weight: 700; font-size: 13px; }
+.sl-bars { height: 120px; } .sl-bars .bar { background: color-mix(in srgb, var(--fat) 70%, transparent); } .sl-bars .bar.short { background: var(--m2); } .sl-bars .bv { font-size: 10px; }
+:root[data-theme="light"] .cal-d.on { background: #8fce12; } :root[data-theme="light"] .cal-d.on.x2 { background: #5c9600; }

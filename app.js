@@ -132,7 +132,7 @@ const NOT_COOL = { jambes: "shoulderstretch triceps cobra child rollback", haut:
 const PACE = [null, { n: 4, work: 30, rest: 30 }, { n: 5, work: 35, rest: 25 }, { n: 5, work: 40, rest: 20 }, { n: 6, work: 45, rest: 15 }, { n: 7, work: 50, rest: 10 }];
 const FORMATS = { tours: { label: "🔁 Circuit répété", hint: "Les mêmes exercices reviennent sur plusieurs tours." }, varie: { label: "🎲 Que des exercices différents", hint: "Aucun exercice ne revient deux fois pendant la séance." } };
 
-function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.equipment, styles = store.styles, gear = store.gearMode, levels = store.levels, bonus = 0, format = store.format, stale = [] }) {
+function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.equipment, styles = store.styles, gear = store.gearMode, levels = store.levels, bonus = 0, format = store.format, stale = [], tired = [] }) {
   const st = styles && styles.length ? styles : ["pdc"];
   const lv = {};
   STYLES.forEach((s) => { lv[s.id] = clamp((levels[s.id] || 2) + bonus, 1, 5); });
@@ -180,6 +180,7 @@ function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.e
     if (gearOk(e)) p -= gear === "focus" ? 8 : 2;
     else if (!styled(e)) p += 13;
     if (stale.includes(e.id)) p += 8;
+    if (tired.length) p += musclesOf(e).filter((m) => tired.includes(m)).length * 4; // muscles encore fatigués
     pen.set(e, p);
   });
   const choose = (count) => {
@@ -273,18 +274,27 @@ function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.e
 /* Séance du jour : perso du jour > programme du coach > rotation automatique */
 function homeMode() { return store.homeMode || (store.program ? "program" : "libre"); }
 const legsTired = () => typeof tiredRun === "function" && !!tiredRun(); // runs.js se charge après app.js
+/* forme basse : séance plus courte et un niveau plus doux (sauf séance choisie soi-même) */
 function todaySpec() {
+  const s = baseSpec();
+  if (s.src === "custom" || typeof formeEasy !== "function" || !formeEasy()) return s;
+  return { ...s, easy: true, duration: Math.max(10, Math.round((s.duration * 0.7) / 5) * 5) };
+}
+function baseSpec() {
   const key = dayKey();
   const pr = store.program;
   if (homeMode() === "program" && pr && pr.done < pr.sessions.length) {
     const s = pr.sessions[pr.done];
-    return { focus: s.focus, duration: pr.duration, src: "program", idx: pr.done, week: s.week, light: legsTired() && LEG_FOCUS.includes(s.focus) };
+    return { focus: s.focus, duration: pr.duration, src: "program", idx: pr.done, week: s.week, light: (legsTired() && LEG_FOCUS.includes(s.focus)) || (typeof focusFatigue === "function" && focusFatigue(s.focus) >= 60) };
   }
   if (store.today && store.today.date === key) return { ...store.today, src: "custom" };
   const order = ["full", "jambes", "haut", "abdos", "cardio", "dos"];
   const last = {};
   store.history.forEach((h) => { last[h.focus] = h.date; });
-  const focus = order.filter((f) => !legsTired() || UPPER_FOCUS.includes(f)).sort((a, b) => (last[a] || "").localeCompare(last[b] || ""))[0];
+  // la zone la moins récente, en laissant de côté celles dont les muscles sont encore fatigués
+  const free = order.filter((f) => !legsTired() || UPPER_FOCUS.includes(f));
+  const fresh = typeof focusFatigue === "function" ? free.filter((f) => focusFatigue(f) < 50) : free;
+  const focus = (fresh.length ? fresh : free).sort((a, b) => (last[a] || "").localeCompare(last[b] || ""))[0];
   return { focus, duration: store.duration, src: "auto" };
 }
 function makeToday() {
@@ -294,7 +304,8 @@ function makeToday() {
   const v = store.variant && store.variant.date === dayKey() ? store.variant : { n: 0, seen: [] };
   const last = store.history.filter((h) => !h.run).slice(-1)[0];
   const sess = buildSession({
-    focus: spec.focus, duration: spec.duration, bonus: spec.src === "program" ? Math.floor((spec.week - 1) / 3) - (spec.light ? 1 : 0) : 0,
+    focus: spec.focus, duration: spec.duration, bonus: spec.src === "program" ? Math.floor((spec.week - 1) / 3) - (spec.light || spec.easy ? 1 : 0) : spec.easy ? -1 : 0,
+    tired: typeof tiredMuscles === "function" ? tiredMuscles() : [],
     goal: pr ? pr.goal : null, avoid: store.profile.avoid,
     seed: [dayKey(), spec.focus, spec.duration, v.n, store.history.length, JSON.stringify(store.levels)].join(),
     styles: spec.styles || store.styles, gear: spec.gear || store.gearMode, stale: v.seen.concat((last && last.ids) || []),
@@ -367,7 +378,9 @@ function renderHome() {
   const last = store.history.filter((h) => !h.run).slice(-1)[0];
   const sessToday = store.history.some((x) => !x.run && dayKey(new Date(x.date)) === dayKey());
   let msg = "";
-  if (!sessToday && legsTired()) msg = runCoachMsg();
+  if (!sessToday && sp.easy) msg = formeMsg();
+  else if (!sessToday && legsTired()) msg = runCoachMsg();
+  else if (!sessToday && sp.light) msg = "🪫 Les muscles de cette séance récupèrent encore : je l'ai un peu adoucie.";
   else if (doneToday) msg = "✅ Séance du jour faite, bravo ! Repose-toi, ou enchaîne si tu as encore de l'énergie.";
   else if (!pr) msg = "💬 Va dans l'onglet <b>Coach</b> : explique-moi ton objectif et je te crée un programme sur mesure.";
   else if (last && last.feel === "facile") msg = "😏 La dernière t'a paru trop facile : j'ai monté le niveau.";

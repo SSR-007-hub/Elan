@@ -123,6 +123,7 @@ function renderRuns() {
   const fx = [`🎯 Tes runs comptent dans ton objectif : <b>${inWeek}/${weekGoal()}</b> cette semaine.`];
   if (todayK) fx.push(`🍽️ ${nf(todayK)} kcal brûlées en courant aujourd'hui : ton objectif du jour en tient compte, <b>${nf(needs().kcal)} kcal</b>.`);
   if (tiredRun()) { today = makeToday(); fx.push(runCoachMsg()); } // séance recalculée avec ce run
+  if (formeEasy()) fx.push("🔋 Ta forme est basse aujourd'hui : préfère un footing tranquille ou du repos à une séance dure.");
   const over = runOverload(weekStart(), new Date(Date.now() + 1000));
   if (over) fx.push("⚠️ " + over);
   el.innerHTML = `${add}

@@ -67,6 +67,8 @@ function planReview() {
   lines.push(done >= goal ? `✅ ${done}/${goal} séances la semaine dernière : objectif tenu, bravo !` : done ? `📅 ${done}/${goal} séances la semaine dernière. Tes résultats dépendent d'abord de ta régularité : vise les ${goal} cette semaine.` : `📅 Aucune séance la semaine dernière. On repart cette semaine : même une séance courte compte.`);
   const rv = typeof runReview === "function" ? runReview(prevWs, ws) : "";
   if (rv) lines.push(rv);
+  const sv = typeof sleepReview === "function" ? sleepReview(prevWs, ws) : "";
+  if (sv) lines.push(sv);
   const adj0 = n.adj, m = n.start ? nutriCheck() : null, cut = n.adj < adj0;
   const tr = weightTrend();
   if (n.start && def && hard >= 2 && cut) {

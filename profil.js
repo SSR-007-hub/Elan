@@ -66,6 +66,9 @@ function renderProgress() {
     <div class="stat"><b>${best}</b><span>meilleure série</span></div>
   </section>`;
 
+  // récupération : muscles et sommeil
+  if (typeof muscleCardHTML === "function") html += muscleCardHTML() + sleepCardHTML();
+
   if (!H.length) {
     el.innerHTML = html + `<div class="card-p empty">Pas encore de séance : tes graphiques apparaîtront ici dès ta première séance. 💪<br><br><button class="btn-small" data-go="view-home">▶ Aller à ma séance</button></div>` + badgesHTML();
     return;
