@@ -67,14 +67,16 @@ function needs(dk = dayKey()) {
   // les jours de séance, on ajoute ce que la séance brûle (la vraie si elle est faite) ; les jours de repos, on retire la moyenne
   const sessK = typeof planSessionKcal === "function" ? planSessionKcal() : 150;
   const burned = store.history.filter((h) => dayKey(new Date(h.date)) === dk).reduce((a, h) => a + (h.kcal || 0), 0);
+  // courir longtemps demande plus d'eau
+  const runH = store.history.filter((h) => h.run && dayKey(new Date(h.date)) === dk).reduce((a, h) => a + h.run.secs / 3600, 0);
   const eff = DEFICIT.includes(goal) ? 0.7 : 0.9, perWeek = clamp(weekGoal(), 0, 7);
-  kcal += (train ? (burned || sessK) * eff : 0) - (sessK * eff * perWeek) / 7;
+  kcal += (burned || (train ? sessK : 0)) * eff - (sessK * eff * perWeek) / 7;
   if (DEFICIT.includes(goal)) kcal = Math.max(kcal, sex === "h" ? 1600 : 1300, bmr * 1.05);
   kcal = Math.round(kcal / 50) * 50;
   const prot = Math.round(kg * G.p);
   const fat = Math.round(Math.max(kg * G.fat, (kcal * 0.2) / 9));
   const carb = Math.max(50, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  const water = Math.round((kg * 0.033 + (train ? 0.5 : 0)) * 4) / 4;
+  const water = Math.round((kg * 0.033 + Math.max(train ? 0.5 : 0, runH * 0.6)) * 4) / 4;
   return { kcal, prot, fat, carb, water, miss, goal, G, blocked, minor: blocked === "minor", kg, train, burned, sessK, week: wk, tdee: Math.round(tdee / 50) * 50 };
 }
 

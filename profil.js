@@ -37,6 +37,7 @@ function badges() {
     ["🌱", "Première séance", n >= 1], ["🔟", "10 séances", n >= 10], ["🏅", "25 séances", n >= 25], ["🏆", "50 séances", n >= 50], ["👑", "100 séances", n >= 100],
     ["🔥", "3 jours d'affilée", best >= 3], ["⚡", "7 jours d'affilée", best >= 7], ["⏱️", "5 heures d'effort", mins >= 300], ["🕰️", "20 heures d'effort", mins >= 1200],
     ["🧭", "Toutes les zones", zones.size >= 6], ["📅", "Objectif de la semaine", weeksBack(52).some(([a, b]) => H.filter((h) => dOf(h) >= a && dOf(h) < b).length >= weekGoal())],
+    ["🏃", "Premier run", H.some((h) => h.run)], ["🛣️", "Un run de 10 km", H.some((h) => h.run && h.run.km >= 10)], ["🌍", "100 km courus", H.reduce((a, h) => a + (h.run ? h.run.km : 0), 0) >= 100],
     ["🎓", "Programme terminé", !!(store.program && store.program.done >= store.program.sessions.length)],
   ];
   return L;
@@ -98,9 +99,9 @@ function renderProgress() {
     ${H.length >= 4 && least ? `<p class="hint">💡 Tu as peu travaillé : <b>${least.f.name.toLowerCase()}</b>. Pense à l'ajouter dans une séance libre.</p>` : ""}</section>`;
 
   // niveau et ressenti
-  const last = H.slice(-12);
-  const feels = Object.keys(FEELS).map((k) => ({ k, n: H.filter((h) => h.feel === k).length }));
-  html += `<section class="card-p"><h3>Niveau et ressenti</h3>
+  const S = H.filter((h) => !h.run), last = S.slice(-12); // les runs n'ont pas de niveau
+  const feels = Object.keys(FEELS).map((k) => ({ k, n: S.filter((h) => h.feel === k).length }));
+  if (S.length) html += `<section class="card-p"><h3>Niveau et ressenti</h3>
     <div class="lvl-line">${last.map((h) => `<div class="lp" title="${LEVELS[h.level - 1]}"><div style="height:${h.level * 20}%"></div><span>${FEELS[h.feel]?.emoji || "✅"}</span></div>`).join("")}</div>
     <p class="hint">Tes ${last.length} dernières séances : la hauteur montre le niveau (1 à 5), l'émoji ton ressenti.</p>
     <div class="feels">${feels.map((f) => `<div><span>${FEELS[f.k].emoji}</span><b>${f.n}</b><small>${FEELS[f.k].label}</small></div>`).join("")}</div>
@@ -126,6 +127,8 @@ function renderProgress() {
 
   // historique
   html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, 60).map((h) => {
+    if (h.run) return `<li class="h-run" data-run="${h.run.id}"><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>🏃 ${km1(h.run.km)} km · ${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n}</b>
+      <span class="meta">${dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(h.run.secs)} · ${minSec(paceOf(h.run))} /km</span></div></li>`;
     const f = focusOf(h.focus), d = dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
     return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${FOCUS_EMOJI[f.id]} ${f.name}</b>
       <span class="meta">${d} · ${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div><span class="meta">${FEELS[h.feel]?.label || ""}</span></li>`;

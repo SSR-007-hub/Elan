@@ -33,11 +33,12 @@ function renderToday() {
   const f = focusOf(today.focus), mins = Math.round(today.total / 60);
   const burnedToday = doneToday.reduce((a, x) => a + (x.kcal || 0), 0);
   const sessTag = N.train ? (today.spec.src === "program" ? `Séance ${today.spec.idx + 1} sur ${pr.sessions.length}` : "Séance du jour") : "Jour de repos";
+  const onlyRun = doneToday.length && doneToday.every((x) => x.run);
   const sess = doneToday.length
     ? `<section class="hero done" style="--focus:var(--accent)">
-        <div class="hero-txt"><span class="hero-tag">${ic("check")} Séance terminée</span><h2>Bien joué${name ? " " + esc(name) : ""} !</h2>
+        <div class="hero-txt"><span class="hero-tag">${ic(onlyRun ? "run" : "check")} ${onlyRun ? "Run terminé" : "Séance terminée"}</span><h2>Bien joué${name ? " " + esc(name) : ""} !</h2>
         <p>${minDone} min d'effort · ${kf(burnedToday)} kcal brûlées</p>
-        <button class="hero-sec" data-go="view-home">Refaire une séance ${ic("chev")}</button></div>
+        <button class="hero-sec" data-go="view-home">${onlyRun ? "Faire aussi ma séance" : "Refaire une séance"} ${ic("chev")}</button></div>
         <div class="hero-trophy">${ic("trophy")}</div></section>`
     : `<section class="hero" style="--focus:${f.color}">
         <div class="hero-coach" id="hero-coach"></div>
@@ -80,6 +81,7 @@ function renderToday() {
   <div class="d-wsum"><span>${ic("calendar")} <b>${thisW}/${weekGoal()}</b> séances cette semaine</span>${streak > 1 ? `<span class="d-streak">${ic("flame")} ${streak} jours</span>` : ""}</div>
 
   ${sess}
+  <button class="j-add run-add" data-run-new>${ic("run")} Ajouter un run</button>
 
   <section class="card-p d-card" data-go="view-meals">
     <div class="cp-h"><h3>${ib("utensils", "var(--kcal)")} Nutrition</h3><span class="d-left ${left < 0 ? "neg" : ""}"><b>${kf(Math.abs(left))}</b> kcal ${left < 0 ? "en trop" : "restantes"}</span></div>

@@ -32,7 +32,7 @@
         </div>
       </header>
 
-      <div class="seg train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-library">📚 Exercices</button></div>
+      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
       <div class="seg" id="home-seg"><button data-m="program">📋 Mon programme</button><button data-m="libre">✨ Séance libre</button></div>
       <section class="no-prog" id="no-prog" hidden></section>
       <section class="today-card" id="today-card">
@@ -87,11 +87,18 @@
     <main id="view-library" class="view">
       <header class="top"><div><p class="eyebrow">Le coach te montre</p><h1>Entraînement</h1></div>
         <button class="spotify-btn" data-open="sheet-spotify" aria-label="Musique Spotify"></button></header>
-      <div class="seg train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-library">📚 Exercices</button></div>
+      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
       <div class="chips coach-pick lib-pick"></div>
       <div class="chips scroll" id="lib-disc"></div>
       <div class="chips scroll" id="lib-filter"></div>
       <div class="lib-grid" id="lib-grid"></div>
+    </main>
+
+    <!-- ===== RUNS ===== -->
+    <main id="view-run" class="view">
+      <header class="top"><div><p class="eyebrow">Ton carnet de course</p><h1>Entraînement</h1></div></header>
+      <div class="seg three train-seg"><button data-v="view-home">🏋️ Séance</button><button data-v="view-run">🏃 Runs</button><button data-v="view-library">📚 Exercices</button></div>
+      <div id="runs"></div>
     </main>
 
     <!-- ===== REPAS ===== -->
@@ -116,7 +123,7 @@
 
     <nav class="tabbar">
       <button class="tab active" data-view="view-today" data-also="view-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Aujourd'hui</span></button>
-      <button class="tab" data-view="view-home" data-also="view-library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Sport</span></button>
+      <button class="tab" data-view="view-home" data-also="view-library view-run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Sport</span></button>
       <button class="tab" data-view="view-coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><span>Coach</span></button>
       <button class="tab" data-view="view-meals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M7 7h4"/><path d="M17 21V3c-2.2 1.2-3 3.6-3 6.5V14h3"/></svg><span>Nutrition</span></button>
       <button class="tab" data-view="view-history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progrès</span></button>
@@ -247,6 +254,12 @@
     <div id="fd-body"></div>
   </div>
 
+  <div class="sheet" id="sheet-run">
+    <div class="grab"></div>
+    <h3 id="run-title">Ajouter un run</h3>
+    <div id="run-body"></div>
+  </div>
+
   <div class="sheet" id="sheet-diet">
     <div class="grab"></div>
     <h3>⚙️ Réglages des repas</h3>
@@ -293,6 +306,7 @@
   <script src="plan.js"></script>
   <script src="savoir.js"></script>
   <script src="spotify.js"></script>
+  <script src="runs.js"></script>
   <script src="today.js"></script>
 </body>
 </html>

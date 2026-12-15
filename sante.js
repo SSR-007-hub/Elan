@@ -52,6 +52,11 @@ const Sante = (() => {
     const end = Date.now();
     try { await H.saveWorkout({ start: end - minutes * 60000, end, kcal: kcalOf(sess, minutes), type: typeOf(sess) }); } catch (e) {}
   }
+  async function run(h) {
+    if (!ready() || !st().workouts) return;
+    const start = new Date(h.date).getTime();
+    try { await H.saveWorkout({ start, end: start + h.run.secs * 1000, kcal: h.kcal, type: "run" }); } catch (e) {}
+  }
   async function water(ml) { if (ready() && st().water && ml > 0) try { await H.saveWater({ ml }); } catch (e) {} }
   async function weight(kg) { if (ready() && st().weight) try { await H.saveWeight({ kg }); } catch (e) {} }
 
@@ -81,5 +86,5 @@ const Sante = (() => {
     pull();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
   }
-  return { native, connect, pull, workout, water, weight, html, kcalOf };
+  return { native, connect, pull, workout, run, water, weight, html, kcalOf };
 })();

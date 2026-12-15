@@ -61,10 +61,12 @@ function planReview() {
   const prevWs = new Date(ws); prevWs.setDate(prevWs.getDate() - 7);
   const last = store.history.filter((h) => { const d = new Date(h.date); return d >= prevWs && d < ws; });
   const goal = weekGoal(), done = last.length;
-  const hard = last.filter((h) => h.feel === "dur").length, easy = last.filter((h) => h.feel === "facile").length;
+  const hard = last.filter((h) => h.feel === "dur").length, easy = last.filter((h) => !h.run && h.feel === "facile").length;
   const g = nutriGoal(), def = DEFICIT.includes(g), G = NUTRI[g];
   const lines = [], acts = [];
   lines.push(done >= goal ? `✅ ${done}/${goal} séances la semaine dernière : objectif tenu, bravo !` : done ? `📅 ${done}/${goal} séances la semaine dernière. Tes résultats dépendent d'abord de ta régularité : vise les ${goal} cette semaine.` : `📅 Aucune séance la semaine dernière. On repart cette semaine : même une séance courte compte.`);
+  const rv = typeof runReview === "function" ? runReview(prevWs, ws) : "";
+  if (rv) lines.push(rv);
   const adj0 = n.adj, m = n.start ? nutriCheck() : null, cut = n.adj < adj0;
   const tr = weightTrend();
   if (n.start && def && hard >= 2 && cut) {
@@ -83,7 +85,7 @@ function planReview() {
       if (pAvg < pT * 0.8) lines.push(`🥚 Protéines : ${Math.round(pAvg)} g par jour au lieu de ${pT} g. Ajoute un skyr, des œufs ou une portion de viande ou de tofu.`);
     } else if (n.start) lines.push("🍽️ Note tes repas dans le journal (onglet Nutrition) : je verrai si tu respectes ton plan et pourrai t'aider plus précisément.");
   }
-  if (done >= goal && easy > done / 2 && easy) { bumpLevels(1); lines.push(`📈 Tout était facile : je monte ton niveau (« ${LEVELS[store.level - 1]} ») pour accélérer tes progrès.`); }
+  if (done >= goal && easy > last.filter((h) => !h.run).length / 2) { bumpLevels(1); lines.push(`📈 Tout était facile : je monte ton niveau (« ${LEVELS[store.level - 1]} ») pour accélérer tes progrès.`); }
   if (tr && def && tr.rate > G.rate[1] && done >= goal && pr && pr.days < 5) { lines.push("🔥 Tu fais toutes tes séances : une de plus par semaine accélérerait tes résultats."); acts.push("addDay"); }
   if (tr && g === "masse" && tr.rate < G.rate[0]) lines.push("💪 Pour gagner du muscle plus vite : ajoute des répétitions ou du poids à chaque séance, et ne saute pas la collation.");
   if (done < goal && def) lines.push("💡 En déficit, ce sont les séances qui protègent tes muscles : ne les saute pas, même en version courte.");

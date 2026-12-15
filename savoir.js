@@ -68,6 +68,12 @@ const Savoir = (() => {
       const s = todaySpec();
       return [`Aujourd'hui : ${FOCUS_EMOJI[s.focus] || ""} ${focusOf(s.focus).name}, ${s.duration} min${s.src === "program" ? `, séance ${s.idx + 1} de ton programme` : ""}. Elle t'attend dans l'onglet Accueil 💪`];
     }
+    if (/\bmes (runs?|footings?|courses a pied)\b|combien.*\b(km|kilometres?)\b.*\b(couru|semaine|total)\b|\bj ai couru\b/.test(t)) {
+      if (/\bj ai couru\b/.test(t) && !/combien/.test(t)) return ["Bravo 🏃 ! Note-le dans Sport → Runs → « Ajouter un run » : j'adapterai tes séances et tes calories."];
+      const all = sumRuns(allRuns()), w = sumRuns(runsIn(weekStart(), new Date()));
+      if (!all.n) return ["Tu n'as pas encore noté de run. Ajoute-le dans Sport → Runs."];
+      return [`Cette semaine : ${w.n} run${w.n > 1 ? "s" : ""}, ${km1(w.km)} km. Au total : ${all.n} run${all.n > 1 ? "s" : ""}, ${km1(all.km)} km, à ${minSec(all.secs / all.km)} /km de moyenne 🏃`];
+    }
     if (/(combien de seance|nombre de seance|seances? (j ai|fait)|mes stat|mes progres|mon bilan|mon historique|ou j en suis)/.test(t)) {
       const wk = weekStart(), thisW = h.filter((x) => new Date(x.date) >= wk).length, min = h.reduce((a, x) => a + (x.minutes || 0), 0);
       const pr = store.program;

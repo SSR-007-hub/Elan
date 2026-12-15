@@ -272,18 +272,19 @@ function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.e
 
 /* Séance du jour : perso du jour > programme du coach > rotation automatique */
 function homeMode() { return store.homeMode || (store.program ? "program" : "libre"); }
+const legsTired = () => typeof tiredRun === "function" && !!tiredRun(); // runs.js se charge après app.js
 function todaySpec() {
   const key = dayKey();
   const pr = store.program;
   if (homeMode() === "program" && pr && pr.done < pr.sessions.length) {
     const s = pr.sessions[pr.done];
-    return { focus: s.focus, duration: pr.duration, src: "program", idx: pr.done, week: s.week };
+    return { focus: s.focus, duration: pr.duration, src: "program", idx: pr.done, week: s.week, light: legsTired() && LEG_FOCUS.includes(s.focus) };
   }
   if (store.today && store.today.date === key) return { ...store.today, src: "custom" };
   const order = ["full", "jambes", "haut", "abdos", "cardio", "dos"];
   const last = {};
   store.history.forEach((h) => { last[h.focus] = h.date; });
-  const focus = order.slice().sort((a, b) => (last[a] || "").localeCompare(last[b] || ""))[0];
+  const focus = order.filter((f) => !legsTired() || UPPER_FOCUS.includes(f)).sort((a, b) => (last[a] || "").localeCompare(last[b] || ""))[0];
   return { focus, duration: store.duration, src: "auto" };
 }
 function makeToday() {
@@ -291,9 +292,9 @@ function makeToday() {
   const pr = store.program;
   // « Une autre séance » et « Personnaliser » : on évite les exercices déjà proposés aujourd'hui et ceux de la dernière séance
   const v = store.variant && store.variant.date === dayKey() ? store.variant : { n: 0, seen: [] };
-  const last = store.history[store.history.length - 1];
+  const last = store.history.filter((h) => !h.run).slice(-1)[0];
   const sess = buildSession({
-    focus: spec.focus, duration: spec.duration, bonus: spec.src === "program" ? Math.floor((spec.week - 1) / 3) : 0,
+    focus: spec.focus, duration: spec.duration, bonus: spec.src === "program" ? Math.floor((spec.week - 1) / 3) - (spec.light ? 1 : 0) : 0,
     goal: pr ? pr.goal : null, avoid: store.profile.avoid,
     seed: [dayKey(), spec.focus, spec.duration, v.n, store.history.length, JSON.stringify(store.levels)].join(),
     styles: spec.styles || store.styles, gear: spec.gear || store.gearMode, stale: v.seen.concat((last && last.ids) || []),
@@ -363,9 +364,11 @@ function renderHome() {
 
   // message du coach
   const doneToday = store.history.some((x) => dayKey(new Date(x.date)) === dayKey());
-  const last = store.history[store.history.length - 1];
+  const last = store.history.filter((h) => !h.run).slice(-1)[0];
+  const sessToday = store.history.some((x) => !x.run && dayKey(new Date(x.date)) === dayKey());
   let msg = "";
-  if (doneToday) msg = "✅ Séance du jour faite, bravo ! Repose-toi, ou enchaîne si tu as encore de l'énergie.";
+  if (!sessToday && legsTired()) msg = runCoachMsg();
+  else if (doneToday) msg = "✅ Séance du jour faite, bravo ! Repose-toi, ou enchaîne si tu as encore de l'énergie.";
   else if (!pr) msg = "💬 Va dans l'onglet <b>Coach</b> : explique-moi ton objectif et je te crée un programme sur mesure.";
   else if (last && last.feel === "facile") msg = "😏 La dernière t'a paru trop facile : j'ai monté le niveau.";
   else if (last && last.feel === "dur") msg = "🫶 La dernière était dure : j'ai allégé un peu. Écoute ton corps.";
@@ -426,6 +429,7 @@ function showView(id) {
   if (id === "view-library") renderLibrary();
   if (id === "view-coach") { renderCoach(); if (coachMode === "diet") renderDietCoach(); }
   if (id === "view-home") renderHome();
+  if (id === "view-run") renderRuns();
   if (id === "view-profile") renderProfile();
   if (id === "view-meals") renderMeals();
   window.scrollTo(0, 0);
