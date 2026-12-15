@@ -35,7 +35,7 @@ const Savoir = (() => {
     if (/(muscle|travaille|sert a|cible|ca fait quoi|pour quoi faire)/.test(t)) return { lines: [`« ${e.name} » travaille : ${(e.muscles || e.parts.join(", ")).toLowerCase()}.`], q: true };
     if (ASK.test(t) || /(technique|position|bien faire|faire des|faire les|faire un|faire une|montre)/.test(t)) {
       lines.push(`« ${e.name} » (${(e.muscles || "").toLowerCase()}) :\n${(e.tips || []).map((x) => "• " + x).join("\n")}`);
-      lines.push("Tu peux aussi l'ouvrir dans l'onglet Exercices pour voir le coach le faire et la vidéo.");
+      lines.push("Tu peux aussi l'ouvrir dans Sport › Exercices pour voir le coach le faire et la vidéo.");
       return { lines, q: true };
     }
     return null;
@@ -57,7 +57,7 @@ const Savoir = (() => {
     const lines = [`${f.n} : ${Math.round(f.k)} kcal pour 100 g, dont ${fmt(f.p)} g de protéines, ${fmt(f.c)} g de glucides et ${fmt(f.f)} g de lipides.`];
     if (f.u) lines.push(`1 ${f.u.s} (${f.u.w} g) : environ ${Math.round((f.k * f.u.w) / 100)} kcal.`);
     if (f.cuit) lines.push(`C'est le poids cuit. Cru, compte environ ${Math.round(f.k / f.cuit)} kcal pour 100 g.`);
-    if (f.p >= 15) lines.push("C'est une bonne source de protéines 💪");
+    if (f.p >= 15) lines.push("C'est une bonne source de protéines");
     return lines;
   }
 
@@ -67,20 +67,20 @@ const Savoir = (() => {
     const fa = formeAnswer(t); if (fa) return fa;
     if (/(prochaine seance|seance du jour|seance d aujourd hui|je fais quoi|on fait quoi|qu est ce que je fais|programme du jour|aujourd hui (je|on) (fais|fait))/.test(t)) {
       const s = todaySpec();
-      return [`Aujourd'hui : ${FOCUS_EMOJI[s.focus] || ""} ${focusOf(s.focus).name}, ${s.duration} min${s.src === "program" ? `, séance ${s.idx + 1} de ton programme` : ""}. Elle t'attend dans l'onglet Accueil 💪`];
+      return [`Aujourd'hui : ${focusOf(s.focus).name}, ${s.duration} min${s.src === "program" ? `, séance ${s.idx + 1} de ton programme` : ""}. Elle t'attend dans Aujourd'hui.`];
     }
     if (/\bmes (runs?|footings?|courses a pied)\b|combien.*\b(km|kilometres?)\b.*\b(couru|semaine|total)\b|\bj ai couru\b/.test(t)) {
-      if (/\bj ai couru\b/.test(t) && !/combien/.test(t)) return ["Bravo 🏃 ! Note-le dans Sport → Runs → « Ajouter un run » : j'adapterai tes séances et tes calories."];
+      if (/\bj ai couru\b/.test(t) && !/combien/.test(t)) return ["Bravo ! Note-la avec le bouton + en bas de l'écran : j'adapterai tes séances et tes calories."];
       const all = sumRuns(allRuns()), w = sumRuns(runsIn(weekStart(), new Date()));
       if (!all.n) return ["Tu n'as pas encore noté de run. Ajoute-le dans Sport → Runs."];
-      return [`Cette semaine : ${w.n} run${w.n > 1 ? "s" : ""}, ${km1(w.km)} km. Au total : ${all.n} run${all.n > 1 ? "s" : ""}, ${km1(all.km)} km, à ${minSec(all.secs / all.km)} /km de moyenne 🏃`];
+      return [`Cette semaine : ${w.n} run${w.n > 1 ? "s" : ""}, ${km1(w.km)} km. Au total : ${all.n} run${all.n > 1 ? "s" : ""}, ${km1(all.km)} km, à ${minSec(all.secs / all.km)} /km de moyenne`];
     }
     if (/(combien de seance|nombre de seance|seances? (j ai|fait)|mes stat|mes progres|mon bilan|mon historique|ou j en suis)/.test(t)) {
       const wk = weekStart(), thisW = h.filter((x) => new Date(x.date) >= wk).length, min = h.reduce((a, x) => a + (x.minutes || 0), 0);
       const pr = store.program;
-      return [`Tu as fait ${h.length} séance${h.length > 1 ? "s" : ""} au total (${min} min d'effort), dont ${thisW} cette semaine sur ${weekGoal()} visée${weekGoal() > 1 ? "s" : ""}.${pr ? ` Programme : ${pr.done}/${pr.sessions.length} séances.` : ""}`, "Tous les détails sont dans l'onglet Progrès 📈"];
+      return [`Tu as fait ${h.length} séance${h.length > 1 ? "s" : ""} au total (${min} min d'effort), dont ${thisW} cette semaine sur ${weekGoal()} visée${weekGoal() > 1 ? "s" : ""}.${pr ? ` Programme : ${pr.done}/${pr.sessions.length} séances.` : ""}`, "Tous les détails sont dans l'onglet Progrès"];
     }
-    if (/(mon niveau|mes niveaux|quel niveau)/.test(t)) return [`Tes niveaux : ${STYLES.map((s) => `${s.emoji} ${s.name} ${LEVELS[(store.levels[s.id] || 2) - 1]}`).join(", ")}. Dis-moi par exemple « niveau 3 en pilates » pour en changer.`];
+    if (/(mon niveau|mes niveaux|quel niveau)/.test(t)) return [`Tes niveaux : ${STYLES.map((s) => `${s.name} ${LEVELS[(store.levels[s.id] || 2) - 1]}`).join(", ")}. Dis-moi par exemple « niveau 3 en pilates » pour en changer.`];
     if (/\bimc\b|indice de masse/.test(t)) {
       const b = p.body || [], kg = b.length ? b[b.length - 1].kg : null;
       if (!kg || !p.height) return ["Pour calculer ton IMC, renseigne ta taille et ton poids dans le Profil."];
@@ -91,14 +91,14 @@ const Savoir = (() => {
     if (NEED.test(t) && typeof needs === "function") {
       const n = needs();
       if (n.miss && n.miss.length) return [`Pour calculer tes besoins, il me manque : ${n.miss.join(", ")}. Remplis-les dans le Profil.`];
-      return [`Aujourd'hui (${n.train ? "jour de séance" : "jour de repos"}) : ${n.kcal} kcal, ${n.prot} g de protéines, ${n.carb} g de glucides et ${n.fat} g de lipides. Et environ ${fmt(n.water)} L d'eau 💧`];
+      return [`Aujourd'hui (${n.train ? "jour de séance" : "jour de repos"}) : ${n.kcal} kcal, ${n.prot} g de protéines, ${n.carb} g de glucides et ${n.fat} g de lipides. Et environ ${fmt(n.water)} L d'eau`];
     }
     if (!/(avant|apres|pendant) (le |la |une |ma )?(sport|seance|entrainement|muscu)/.test(t) && /(quoi manger|je mange quoi|on mange quoi|que manger|qu est ce que je mange|mon menu|menu du jour|ce soir je mange|idee de (repas|plat|diner|dejeuner)|qu est ce que je peux manger)/.test(t) && typeof dayMenu === "function") {
       const m = dayMenu(dayKey()).filter((x) => x.r);
       if (!m.length) return null;
-      return [`Ton menu du jour :\n${m.map((x) => `${x.s.emo} ${x.s.n} : ${x.r.n} (${Math.round(x.mac.k)} kcal)`).join("\n")}`, "Les recettes et les quantités sont dans l'onglet Repas 🍽️"];
+      return [`Ton menu du jour :\n${m.map((x) => `${x.s.n} : ${x.r.n} (${Math.round(x.mac.k)} kcal)`).join("\n")}`, "Les recettes et les quantités sont dans Nutrition → Menus."];
     }
-    if (/(combien (d eau|boire|de litre)|je dois boire)/.test(t) && typeof needs === "function") return [`Vise environ ${fmt(needs().water)} L d'eau par jour, un peu plus les jours de séance ou quand il fait chaud 💧`];
+    if (/(combien (d eau|boire|de litre)|je dois boire)/.test(t) && typeof needs === "function") return [`Vise environ ${fmt(needs().water)} L d'eau par jour, un peu plus les jours de séance ou quand il fait chaud`];
     return null;
   }
 
@@ -114,8 +114,8 @@ const Savoir = (() => {
     { k: [/respir/], a: "Souffle pendant l'effort (quand tu pousses ou remontes) et inspire quand tu reviens. Ne bloque jamais ta respiration longtemps. En gainage, respire calmement par le ventre." },
     { k: [/crampe/], a: "Contre une crampe : étire doucement le muscle et masse-le. Pour les éviter : bois régulièrement, mange des fruits et légumes, et échauffe-toi bien." },
     { k: [/point de cote/], a: "Le point de côté : ralentis, souffle longuement en pinçant les lèvres et appuie sur la zone. Évite de manger un gros repas moins de 2 h avant l'effort." },
-    { k: [/(sommeil|dormir|dors|fatigue le matin|insomnie)/], a: "Le sommeil, c'est là que les muscles se reconstruisent 😴 Vise 7 à 9 h, des horaires réguliers, pas d'écran juste avant, et évite les séances intenses tard le soir si tu dors mal." },
-    { k: [/(motivation|motive|flemme|envie de rien|abandonn|lache|demotiv)/], a: "La flemme arrive à tout le monde ! Fixe tes séances comme des rendez-vous, mets ta tenue et lance juste l'échauffement : le plus dur est fait. Et regarde ton calendrier dans Progrès, chaque case verte compte 🔥" },
+    { k: [/(sommeil|dormir|dors|fatigue le matin|insomnie)/], a: "Le sommeil, c'est là que les muscles se reconstruisent Vise 7 à 9 h, des horaires réguliers, pas d'écran juste avant, et évite les séances intenses tard le soir si tu dors mal." },
+    { k: [/(motivation|motive|flemme|envie de rien|abandonn|lache|demotiv)/], a: "La flemme arrive à tout le monde ! Fixe tes séances comme des rendez-vous, mets ta tenue et lance juste l'échauffement : le plus dur est fait. Et regarde ton calendrier dans Progrès, chaque case verte compte" },
     { k: [/(plateau|stagne|progresse plus|bloque).{0,30}(muscu|seance|exercice|force|perf)|progresse plus/], a: "Pour relancer la progression : augmente un peu (1 ou 2 répétitions, un tour de plus, une variante plus dure), dors bien, mange assez de protéines. Dis-moi « plus difficile » et je monte ton niveau." },
     { k: [/(echauff)/], a: "L'échauffement prépare les articulations et le cœur : chaque séance commence par 3 mouvements choisis pour les muscles du jour. Ne le saute pas, surtout le matin ou quand il fait froid." },
     { k: [/(etire|etirement|souplesse|stretching)/], a: "Chaque séance finit par 3 étirements adaptés. Tiens chaque position 20 à 40 s sans à-coups, en respirant. Pour gagner en souplesse, étire-toi un peu tous les jours." },
@@ -159,18 +159,18 @@ const Savoir = (() => {
     { k: [/(faim le soir|faim la nuit|fringale)/], a: "Contre la faim du soir : un vrai dîner avec protéines et légumes, un goûter si le dîner est tard, et une tisane après. Dors assez : le manque de sommeil augmente la faim." },
     { k: [/(bon gras|lipide|graisse|huile|omega)/], a: "Les bonnes graisses sont essentielles : huile d'olive ou de colza, avocat, noix, poissons gras (saumon, sardine) 2 fois par semaine. Limite les fritures et les biscuits." },
     { k: [/(legume|fruit).{0,25}(combien|par jour|portion)|5 fruits/], a: "Vise au moins 5 portions de fruits et légumes par jour : la moitié de ton assiette en légumes au déjeuner et au dîner, et 1 à 2 fruits." },
-    { k: [/(batch|preparer.{0,15}(avance|repas)|meal prep|gagner du temps)/], a: "Astuce gain de temps : le dimanche, cuis une grosse portion de féculents, une source de protéines et des légumes, et garde-les 3 jours au frigo. La liste de courses est dans l'onglet Repas." },
+    { k: [/(batch|preparer.{0,15}(avance|repas)|meal prep|gagner du temps)/], a: "Astuce gain de temps : le dimanche, cuis une grosse portion de féculents, une source de protéines et des légumes, et garde-les 3 jours au frigo. La liste de courses est dans Nutrition › Courses." },
     { k: [/(budget|pas cher|economi|argent)/], a: "Manger sain sans se ruiner : œufs, lentilles, pois chiches, flocons d'avoine, riz, légumes surgelés, thon en boîte, fruits de saison. Les surgelés nature sont aussi bons que les frais." },
     { k: [/(seche).{0,20}(c est quoi|comment|explique|ca marche)|(c est quoi|comment|explique).{0,25}seche/], a: "Une sèche, c'est perdre de la graisse en gardant ses muscles : un petit déficit de calories (environ 15 %), beaucoup de protéines et de la musculation. Elle dure 8 à 12 semaines au maximum." },
     { k: [/(prise de masse).{0,20}(c est quoi|comment|explique|ca marche)|(c est quoi|comment|explique).{0,25}prise de masse/], a: "Une prise de masse, c'est manger un peu plus que tes besoins (+10 % environ) avec assez de protéines et des séances de renforcement, pour construire du muscle sans prendre trop de gras." },
     { k: [/(peser|pesee|balance)/], a: "Pèse-toi le matin à jeun, après être passé aux toilettes, toujours dans les mêmes conditions, une fois par semaine. Le poids varie de 1 à 2 kg selon l'eau : regarde la tendance." },
-    { k: [/(\beau\b|\bboire\b|hydrat)/], a: "Bois régulièrement dans la journée, environ 30 à 35 ml par kilo, plus les jours de séance. Une urine claire est un bon signe. Tu peux noter tes verres dans l'onglet Repas 💧" },
+    { k: [/(\beau\b|\bboire\b|hydrat)/], a: "Bois régulièrement dans la journée, environ 30 à 35 ml par kilo, plus les jours de séance. Une urine claire est un bon signe. Tu peux noter tes verres dans l'onglet Nutrition" },
     { k: [/(vegetarien|vegan|vegetalien).{0,30}(proteine|muscle|carence|possible)/], a: "On peut très bien s'entraîner végétarien ou végétalien : combine légumineuses et céréales, ajoute tofu, tempeh, edamame et graines. En végétalien, la vitamine B12 est indispensable : parles-en à un médecin ou un pharmacien." },
     { k: [/(anorex|boulimi|trouble alimentaire|je me fais vomir|je mange plus rien|culpabilise de manger)/], a: "Ce que tu ressens compte, et tu n'es pas seul·e. Parles-en à ton médecin ou à une personne de confiance. En France, tu peux joindre l'association Fédération Anorexie Boulimie au 0 810 037 037. Ta santé passe avant tout objectif." },
     // ——— conversation
-    { k: [/^ ?(salut|bonjour|hello|coucou|bonsoir|yo|hey)\b/], a: () => `Salut${store.profile.name ? " " + store.profile.name : ""} 👋 Pose-moi une question ou dis-moi ce que tu veux changer.` },
-    { k: [/\b(merci|thanks|top|super|genial|parfait)\b/], a: "Avec plaisir 😊 Je suis là si tu as besoin." },
-    { k: [/(ca va|comment vas tu|tu vas bien)/], a: "Toujours en forme 💪 Et toi, comment tu te sens aujourd'hui ?" },
+    { k: [/^ ?(salut|bonjour|hello|coucou|bonsoir|yo|hey)\b/], a: () => `Salut${store.profile.name ? " " + store.profile.name : ""} Pose-moi une question ou dis-moi ce que tu veux changer.` },
+    { k: [/\b(merci|thanks|top|super|genial|parfait)\b/], a: "Avec plaisir Je suis là si tu as besoin." },
+    { k: [/(ca va|comment vas tu|tu vas bien)/], a: "Toujours en forme Et toi, comment tu te sens aujourd'hui ?" },
     { k: [/(qui es tu|t es qui|tu es qui|tu es une ia|t es un robot|es tu humain)/], a: "Je suis ton coach dans Élan. Je fonctionne directement dans l'appli, sans internet : je connais ton programme et ton profil, et je réponds aux questions les plus courantes sur le sport et l'alimentation." },
     { k: [/(\baide moi\b|^ ?aide ?$|que peux tu|tu sais faire|quoi te demander|\bexemples?\b)/], a: "Tu peux me demander par exemple : « comment faire des pompes », « par quoi remplacer les fentes », « combien de calories dans le riz », « c'est quoi ma prochaine séance », « mes calories du jour », « que manger avant le sport », « 4 fois par semaine », « plus difficile »…" },
   ];

@@ -6,7 +6,7 @@ function applyTheme() {
   const t = store.theme || "dark";
   const light = t === "light" || (t === "auto" && mqLight && mqLight.matches);
   document.documentElement.dataset.theme = light ? "light" : "dark";
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#f3f4f7" : "#050607";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#eff1f4" : "#090b0e";
 }
 if (mqLight) mqLight.addEventListener("change", applyTheme);
 applyTheme();
@@ -54,15 +54,15 @@ function levelUp(I) {
   let el = $("#lvl-up");
   if (!el) { el = document.createElement("div"); el.id = "lvl-up"; document.body.appendChild(el); }
   el.innerHTML = `<div class="lu-card"><div class="lu-burst">${ic("trophy")}</div><small>Nouveau niveau</small><b>Niveau ${I.n}</b><span>${I.title}</span>
-    <p>Continue comme ça : chaque séance, chaque repas noté et chaque verre d'eau te rapportent des points.</p><button class="btn-primary" id="lu-ok">Génial !</button></div>`;
+    <p>Continue comme ça : chaque séance, chaque repas noté et chaque verre d'eau te rapportent des points.</p><button class="btn-primary" id="lu-ok">Continuer</button></div>`;
   el.classList.add("on");
   if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
 }
 document.addEventListener("click", (e) => { if (e.target.id === "lu-ok" || e.target.id === "lvl-up") $("#lvl-up").classList.remove("on"); });
 function xpCardHTML() {
   const I = xpInfo();
-  return `<section class="card-p xp-card"><div class="xp-top"><span class="xp-big">${I.n}</span><div><b>${I.title}</b><span>Encore ${I.need - I.into} XP avant le niveau ${I.n + 1}</span></div></div>
-    <div class="xp-bar"><em style="width:${Math.round(I.p * 100)}%"></em></div>
+  return `<section class="pan xp-card"><div class="pg-now in"><span class="t-dial">${dial(I.p, "var(--hi)", { n: 60, size: 180, len: 12, sw: 2.2 })}<b>${I.n}</b></span><div><small>Niveau ${I.n}</small><h2>${I.title}</h2></div></div>
+    ${spec([[nf(I.xp), "XP au total"], [nf(I.need - I.into), `avant le niveau ${I.n + 1}`]])}
     <details class="xp-how"><summary>Comment gagner des XP ${ic("chev", "fold-c")}</summary><div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span><span>${ic("moon")} Forme du jour <b>+5</b></span></div></details></section>`;
 }
 
@@ -145,7 +145,7 @@ function pushCode() {
 async function copyPushCode() {
   const c = pushCode();
   try { await navigator.clipboard.writeText(c); } catch { const t = $("#push-code"); t.select(); document.execCommand("copy"); }
-  store.push.copied = c; save(); toastMsg("📋 Code copié"); renderProfile();
+  store.push.copied = c; save(); toastMsg("Code copié"); renderProfile();
 }
 
 /* ================= SECTIONS DU PROFIL ================= */
@@ -174,7 +174,7 @@ function extrasProfileHTML() {
       <button class="btn-small" id="push-copy">Copier le code</button>
       <p><b>2.</b> ${P.copied && code !== P.copied ? `Remplace l'ancien code sur GitHub : ouvre la page, touche <b>Update secret</b> (ou le crayon), colle le code, enregistre.` : `Ouvre la page GitHub ci-dessous. Dans <b>Name</b>, écris <code>ELAN_PUSH</code>. Dans <b>Secret</b>, colle le code. Touche <b>Add secret</b>.`}</p>
       <a class="btn-small ghost push-gh" href="${P.copied && code !== P.copied ? GH_SECRET_EDIT : GH_SECRET_NEW}" target="_blank" rel="noopener">Ouvrir GitHub ${ic("chev")}</a>
-      <p class="hint">Tu reçois « ✅ Notifications activées » dans les 15 à 30 minutes. Les notifications peuvent ensuite arriver avec quelques minutes de retard. Si tu changes les jours ou l'heure, recopie le code. Ne partage pas ce code : il permet d'envoyer des notifications à ton téléphone.</p></div>`}
+      <p class="hint">Tu reçois « Notifications activées » dans les 15 à 30 minutes. Les notifications peuvent ensuite arriver avec quelques minutes de retard. Si tu changes les jours ou l'heure, recopie le code. Ne partage pas ce code : il permet d'envoyer des notifications à ton téléphone.</p></div>`}
     ${pushMsg ? `<p class="hint warn">${pushMsg}</p>` : ""}`)}
 
   ${fold("look", "spark", "var(--fat)", "Apparence", { dark: "Sombre", light: "Clair", auto: "Auto" }[t], `

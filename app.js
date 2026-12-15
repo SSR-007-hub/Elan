@@ -8,18 +8,18 @@ const focusOf = (id) => FOCUSES.find((f) => f.id === id) || FOCUSES[0];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const LEVELS = ["Débutant", "Facile", "Intermédiaire", "Confirmé", "Athlète"];
-const FOCUS_EMOJI = { full: "🔥", haut: "💪", jambes: "🦵", abdos: "🎯", dos: "🧘", cardio: "❤️" };
+const FOCUS_ABBR = { full: "Corps", haut: "Haut", jambes: "Jambes", abdos: "Abdos", dos: "Dos", cardio: "Cardio" };
 const GOALS = {
-  perte: { label: "Perdre du poids", emoji: "🔥" },
-  muscle: { label: "Prendre du muscle", emoji: "💪" },
-  endurance: { label: "Être plus endurant", emoji: "🫁" },
-  tonifier: { label: "Tonifier mon corps", emoji: "✨" },
-  forme: { label: "Me remettre en forme", emoji: "🙂" },
+  perte: { label: "Perdre du poids" },
+  muscle: { label: "Prendre du muscle" },
+  endurance: { label: "Être plus endurant" },
+  tonifier: { label: "Tonifier mon corps" },
+  forme: { label: "Me remettre en forme" },
 };
 const FEELS = {
-  facile: { emoji: "😴", label: "Trop facile" },
-  bien: { emoji: "💪", label: "Bien" },
-  dur: { emoji: "🥵", label: "Compliquée" },
+  facile: { label: "Trop facile" },
+  bien: { label: "Bien" },
+  dur: { label: "Compliquée" },
 };
 
 /* ================= Stockage ================= */
@@ -37,7 +37,7 @@ const DEFAULTS = {
   program: null, profile: { avoid: [], notes: [] },
   chat: { log: [], answers: {}, stage: null },
 };
-const TALKS = { full: { label: "Beaucoup", icon: "🗣️" }, light: { label: "Un peu", icon: "🔉" }, off: { label: "Pas du tout", icon: "🔇" } };
+const TALKS = { full: { label: "Beaucoup" }, light: { label: "Un peu" }, off: { label: "Pas du tout" } };
 let store = load();
 function load() {
   try {
@@ -79,9 +79,9 @@ function shuffle(arr, r) {
 }
 
 const isStretch = (e) => e.parts.includes("stretch") || e.id === "dog";
-const equipName = (id) => { if (id === "banc" && !store.equipment.includes("banc") && store.equipment.includes("bancmuscu")) id = "bancmuscu"; const q = EQUIPMENT.find((x) => x.id === id); return q ? `${q.emoji} ${q.name}` : id; };
+const equipName = (id) => { if (id === "banc" && !store.equipment.includes("banc") && store.equipment.includes("bancmuscu")) id = "bancmuscu"; const q = EQUIPMENT.find((x) => x.id === id); return q ? `${q.name}` : id; };
 const eqOf = (id) => EQUIPMENT.find((x) => x.id === id);
-const styleNames = (ids) => ids.map((id) => STYLES.find((x) => x.id === id)).filter(Boolean).map((x) => `${x.emoji} ${x.name}`).join(", ");
+const styleNames = (ids) => ids.map((id) => STYLES.find((x) => x.id === id)).filter(Boolean).map((x) => `${x.name}`).join(", ");
 const fmtKg = (w) => String(w).replace(".", ",");
 /* Le matériel possédé couvre-t-il cet exercice ? (un banc de muscu remplace une chaise) */
 function hasGear(e, equip = store.equipment) {
@@ -130,7 +130,7 @@ const NOT_WARM = {
 const NOT_COOL = { jambes: "shoulderstretch triceps cobra child rollback", haut: "quad hamstring butterfly calfstretch hipflexor rollquad", abdos: "triceps calfstretch quad rollquad shoulderstretch", dos: "quad calfstretch butterfly triceps rollquad", cardio: "triceps shoulderstretch cobra" };
 /* Rythme selon le niveau : nombre d'exercices, effort, repos */
 const PACE = [null, { n: 4, work: 30, rest: 30 }, { n: 5, work: 35, rest: 25 }, { n: 5, work: 40, rest: 20 }, { n: 6, work: 45, rest: 15 }, { n: 7, work: 50, rest: 10 }];
-const FORMATS = { tours: { label: "🔁 Circuit répété", hint: "Les mêmes exercices reviennent sur plusieurs tours." }, varie: { label: "🎲 Que des exercices différents", hint: "Aucun exercice ne revient deux fois pendant la séance." } };
+const FORMATS = { tours: { label: "Circuit répété", hint: "Les mêmes exercices reviennent sur plusieurs tours." }, varie: { label: "Que des exercices différents", hint: "Aucun exercice ne revient deux fois pendant la séance." } };
 
 function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.equipment, styles = store.styles, gear = store.gearMode, levels = store.levels, bonus = 0, format = store.format, stale = [], tired = [] }) {
   const st = styles && styles.length ? styles : ["pdc"];
@@ -329,16 +329,17 @@ function weekStart() {
   const d = new Date(); const day = (d.getDay() + 6) % 7;
   d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return d;
 }
+/* les quatre chiffres d'une séance */
+const sessionSpec = (s) => spec([[`${Math.round(s.total / 60)}<em>min</em>`, "Durée"], [s.n, "Exercices"], [`${Sante.kcalOf(s, Math.round(s.total / 60))}<em>kcal</em>`, "Dépense"], [`<span class="lvl">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= s.level ? "on" : ""}"></i>`).join("")}</span>`, LEVELS[s.level - 1]]]);
 function renderHome() {
   const mode = homeMode();
   const pr0 = store.program, noProg = mode === "program" && (!pr0 || pr0.done >= pr0.sessions.length);
-  $("#no-prog").hidden = !noProg; $("#coach-msg").hidden = noProg;
-  ["#today-card", "#home-acts", "#plan", "#plan-title"].forEach((s) => ($(s).hidden = noProg));
-  $("#no-prog").innerHTML = noProg ? (pr0 ? `<h2>Programme terminé 🎉</h2><p class="sub">Bravo ! Demande au coach un nouveau programme, ou fais une séance libre.</p><button class="btn-primary big" data-go="view-coach">Nouveau programme</button><button class="btn-link" data-mode="libre">Faire une séance libre</button>`
+  $("#no-prog").hidden = !noProg; 
+  ["#today-card", "#prog-strip", "#plan", "#plan-title", "#start-dock"].forEach((s) => ($(s).hidden = noProg));
+  $("#no-prog").innerHTML = noProg ? (pr0 ? `<h2>Programme terminé</h2><p class="sub">Bravo ! Demande au coach un nouveau programme, ou fais une séance libre.</p><button class="btn-primary big" data-go="view-coach">Nouveau programme</button><button class="btn-link" data-mode="libre">Faire une séance libre</button>`
     : `<h2>Pas encore de programme</h2><p class="sub">Explique ton objectif au coach : il te crée un programme sur plusieurs semaines, qui s'adapte à ton ressenti.</p><button class="btn-primary big" data-go="view-coach">Créer mon programme</button><button class="btn-link" data-mode="libre">Faire une séance libre</button>`) : "";
-  $("#home-acts").innerHTML = `<button id="btn-shuffle">${ic("shuffle")}Autre séance</button>` + (mode === "program"
-    ? `<button data-go="view-coach" data-prog>${ic("calendar")}Programme</button><button data-mode="libre">${ic("spark")}Séance libre</button>`
-    : `<button data-open="sheet-custom">${ic("sliders")}Personnaliser</button><button data-mode="program">${ic("calendar")}Programme</button>`);
+  $("#home-mode").innerHTML = [["program", "Programme"], ["libre", "Libre"]].map(([k, t]) => `<button class="${mode === k ? "on" : ""}" data-mode="${k}">${t}</button>`).join("");
+  $("#btn-tune").hidden = mode === "program";
   today = makeToday();
   const f = focusOf(today.focus);
   const card = $("#today-card");
@@ -346,11 +347,14 @@ function renderHome() {
 
   const sp = today.spec;
   const pr = store.program;
-  $("#today-tag").textContent = sp.src === "program" ? `Semaine ${pr.sessions[sp.idx].week} · séance ${sp.idx + 1}/${pr.sessions.length}` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
+  $("#today-tag").textContent = sp.src === "program" ? `Semaine ${pr.sessions[sp.idx].week} · séance ${sp.idx + 1} sur ${pr.sessions.length}` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
   $("#today-title").textContent = f.name;
-  const mins = Math.round(today.total / 60);
-  const gear = [...new Set(today.picks.flatMap((e) => e.equip))].map(equipName);
-  $("#today-sub").textContent = [`${mins} min`, `${today.n} exos`, LEVELS[today.level - 1], ...gear.slice(0, 2)].join(" · ");
+  const mins = Math.round(today.total / 60), gear = [...new Set(today.picks.flatMap((e) => e.equip))].map(equipName);
+  $("#today-sub").innerHTML = sessionSpec(today);
+  $("#today-dial").innerHTML = dial(sp.src === "program" ? sp.idx / pr.sessions.length : 0, "var(--hi)", { sweep: 360, n: 72, size: 300, len: 9, sw: 1.5 });
+  $("#prog-strip").hidden = noProg || sp.src !== "program";
+  if (pr) $("#prog-strip").innerHTML = `<span class="ps-h"><b>Mon programme</b><small>${pr.done}/${pr.sessions.length} séances</small>${ic("chev")}</span><span class="ps-w" style="--n:${pr.weeks}">${Array.from({ length: pr.weeks }, (_, w) => `<span>${pr.sessions.map((s, i) => (s.week === w + 1 ? `<i class="${i < pr.done ? "done" : i === pr.done ? "next" : ""}"></i>` : "")).join("")}</span>`).join("")}</span>`;
+  $("#plan-sum").textContent = gear.length ? gear.slice(0, 3).join(", ") : "Sans matériel";
 
   if (!homeCoach) homeCoach = Coach.create($("#today-coach"));
   homeCoach.setExercise(today.picks[0], f.color);
@@ -362,33 +366,33 @@ function renderHome() {
   let msg = "";
   if (!sessToday && sp.easy) msg = formeMsg();
   else if (!sessToday && legsTired()) msg = runCoachMsg();
-  else if (!sessToday && sp.light) msg = "🪫 Les muscles de cette séance récupèrent encore : je l'ai un peu adoucie.";
-  else if (doneToday) msg = "✅ Séance du jour faite, bravo ! Repose-toi, ou enchaîne si tu as encore de l'énergie.";
-  else if (!pr) msg = "💬 Va dans l'onglet <b>Coach</b> : explique-moi ton objectif et je te crée un programme sur mesure.";
-  else if (last && last.feel === "facile") msg = "😏 La dernière t'a paru trop facile : j'ai monté le niveau.";
-  else if (last && last.feel === "dur") msg = "🫶 La dernière était dure : j'ai allégé un peu. Écoute ton corps.";
-  else if (last) msg = "💪 Tu es dans le rythme, continue comme ça !";
-  else msg = "👋 Prêt pour ta première séance ? Le coach te montre chaque mouvement.";
+  else if (!sessToday && sp.light) msg = "Les muscles de cette séance récupèrent encore : je l'ai un peu adoucie.";
+  else if (doneToday) msg = "Séance du jour faite, bravo ! Repose-toi, ou enchaîne si tu as encore de l'énergie.";
+  else if (!pr) msg = "Explique ton objectif au coach : il te crée un programme sur mesure.";
+  else if (last && last.feel === "facile") msg = "La dernière t'a paru trop facile : j'ai monté le niveau.";
+  else if (last && last.feel === "dur") msg = "La dernière était dure : j'ai allégé un peu. Écoute ton corps.";
+  else if (last) msg = "Tu es dans le rythme, continue comme ça !";
+  else msg = "Prêt pour ta première séance ? Le coach te montre chaque mouvement.";
   $("#coach-msg").innerHTML = msg;
 
   // programme détaillé
   const plan = $("#plan");
   plan.innerHTML = "";
-  const addRound = (t) => { const li = document.createElement("li"); li.className = "round"; li.textContent = t; plan.appendChild(li); };
+  const addRound = (t, m = "") => { const li = document.createElement("li"); li.className = "round"; li.innerHTML = `<b>${t}</b><span>${m}</span>`; plan.appendChild(li); };
   const addEx = (ex, meta) => {
     const li = document.createElement("li");
-    li.innerHTML = `<div class="mini"></div><div><div class="nm">${esc(ex.name)}</div><div class="meta">${meta}</div></div>`;
+    li.innerHTML = `<div class="mini"></div><div><div class="nm">${esc(ex.name)}</div><div class="meta">${meta}</div></div>${ic("chev", "pl-c")}`;
     li.onclick = () => openExercise(ex);
     plan.appendChild(li);
     Coach.create(li.querySelector(".mini")).setExercise(ex, f.color);
   };
-  addRound("Échauffement");
-  const whyTxt = (ex) => "30 s" + (today.why[ex.id] ? " · " + today.why[ex.id] : "");
+  addRound("Échauffement", `${today.warm.length} × 30 s`);
+  const whyTxt = (ex) => today.why[ex.id] || ex.muscles;
   today.warm.forEach((ex) => addEx(ex, whyTxt(ex)));
-  addRound(today.format === "varie" ? `${today.n} exercices différents` : `Circuit · ${today.rounds} tour${today.rounds > 1 ? "s" : ""}`);
-  today.picks.forEach((ex) => addEx(ex, `${today.work} s effort · ${today.rest} s repos${ex.equip.length ? " · " + ex.equip.map(equipName).join(", ") : ""}${today.kg[ex.id] ? " · <b>" + today.kg[ex.id].txt + "</b>" : ""}`));
+  addRound(today.format === "varie" ? "Exercices" : `Circuit · ${today.rounds} tour${today.rounds > 1 ? "s" : ""}`, `${today.work} s effort / ${today.rest} s repos`);
+  today.picks.forEach((ex) => addEx(ex, `${ex.muscles}${ex.equip.length ? " · " + ex.equip.map(equipName).join(", ") : ""}${today.kg[ex.id] ? " · <b>" + today.kg[ex.id].txt + "</b>" : ""}`));
   if (today.cool.length) {
-    addRound("Étirements");
+    addRound("Étirements", `${today.cool.length} × 30 s`);
     today.cool.forEach((ex) => addEx(ex, whyTxt(ex)));
   }
 }
@@ -401,13 +405,17 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   const inner = e.target.closest("button, input, form, a"); // un bouton dans une carte cliquable garde son action
   if (inner && inner !== b && b.contains(inner)) return;
+  if ($(".sheet.on")) closeSheets();
   if (b.dataset.pf) pfOpen.add(b.dataset.pf); // ouvre directement le bon réglage
-  if ("prog" in b.dataset) { progOpen = true; setCoachMode("sport"); }
+  if (b.dataset.cm) setCoachMode(b.dataset.cm);
   showView(b.dataset.go);
 });
 
 /* ================= Navigation & feuilles ================= */
+let viewNow = "view-today", viewBack = "view-today";
 function showView(id) {
+  if (id !== viewNow) { if (!["view-coach", "view-profile"].includes(viewNow)) viewBack = viewNow; viewNow = id; }
+  document.body.dataset.view = id;
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === id));
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === id || (t.dataset.also || "").split(" ").includes(id)));
   $$(".train-seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === id));
@@ -420,7 +428,10 @@ function showView(id) {
   if (id === "view-profile") renderProfile();
   if (id === "view-meals") renderMeals();
   window.scrollTo(0, 0);
+  if (id === "view-coach" && !$("#plan-card .plan-rev")) chatEnd();
 }
+/* Montre le dernier message du coach (sans défilement animé : il continuerait sur l'écran suivant). */
+function chatEnd() { if (viewNow === "view-coach") window.scrollTo(0, document.documentElement.scrollHeight); }
 $$(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
 
 function openSheet(id) {
@@ -431,6 +442,8 @@ function openSheet(id) {
   if (id === "sheet-gear") renderGear();
   if (id === "sheet-spotify") renderSpotify();
   if (id === "sheet-diet") renderDiet();
+  if (id === "sheet-prog") renderCoachCard();
+  $("#" + id).scrollTop = 0;
 }
 let prefsChanged = false;
 function closeSheets() {
@@ -441,12 +454,13 @@ function closeSheets() {
     const active = $(".view.active");
     if (active && active.id === "view-home") renderHome();
     if (active && active.id === "view-library") renderLibrary();
-    if (active && active.id === "view-coach") renderCoachCard();
+    
     if (active && active.id === "view-profile") renderProfile();
     if (active && active.id === "view-meals") renderMeals();
     if (active && active.id === "view-today" && typeof renderToday === "function") renderToday();
   }
 }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-back]")) showView(viewBack); });
 document.addEventListener("click", (e) => { const b = e.target.closest(".train-seg [data-v]"); if (b) showView(b.dataset.v); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-open]");
@@ -459,8 +473,8 @@ let custom = {};
 /* ----- Choix du coach (femme / homme) ----- */
 function renderCoachPicks() {
   $$(".coach-pick").forEach((el) => {
-    el.innerHTML = `<button class="chip ${store.coach !== "m" ? "on" : ""}" data-c="f">👩 Coach femme</button>
-      <button class="chip ${store.coach === "m" ? "on" : ""}" data-c="m">👨 Coach homme</button>`;
+    el.innerHTML = `<button class="chip ${store.coach !== "m" ? "on" : ""}" data-c="f">Coach femme</button>
+      <button class="chip ${store.coach === "m" ? "on" : ""}" data-c="m">Coach homme</button>`;
     el.onclick = (e) => {
       const b = e.target.closest("[data-c]");
       if (!b || b.dataset.c === store.coach) return;
@@ -486,16 +500,16 @@ const GEAR_GROUPS = [
   { name: "Supports", ids: ["step", "banc", "bancmuscu"] },
 ];
 const GEAR_MODES = {
-  focus: { label: "🎯 Séances autour de mon matériel", short: "🎯 Autour de mon matériel" },
-  mix: { label: "🎲 Moitié matériel, moitié poids du corps", short: "🎲 Moitié-moitié" },
-  off: { label: "🤸 Sans matériel pour l'instant", short: "🤸 Sans matériel" },
+  focus: { label: "Séances autour de mon matériel", short: "Autour de mon matériel" },
+  mix: { label: "Moitié matériel, moitié poids du corps", short: "Moitié-moitié" },
+  off: { label: "Sans matériel pour l'instant", short: "Sans matériel" },
 };
 function gearSummary() {
   if (!store.equipment.length) return "Aucun matériel : tout au poids du corps.";
   return store.equipment.map((id) => {
     const q = eqOf(id); if (!q) return id;
     const ws = (store.weights[id] || []).slice().sort((a, b) => a - b);
-    return `${q.emoji} ${q.name}${ws.length ? " (" + ws.map(fmtKg).join(", ") + " kg)" : ""}`;
+    return `${q.name}${ws.length ? " (" + ws.map(fmtKg).join(", ") + " kg)" : ""}`;
   }).join(" · ");
 }
 function renderGear() {
@@ -510,7 +524,7 @@ function renderGear() {
         <div class="chips wrap">${all.map((k) => `<button class="chip sm ${mine.includes(k) ? "on" : ""}" data-w="${id}" data-k="${k}">${fmtKg(k)} kg</button>`).join("")}
         <span class="g-add"><input type="number" inputmode="decimal" min="0.5" max="300" step="0.5" placeholder="autre" data-in="${id}"><button class="chip sm" data-add="${id}">+ kg</button></span></div></div>`;
     }
-    return `<div class="gear ${on ? "on" : ""}"><button class="g-item" data-q="${id}"><span class="g-emo">${q.emoji}</span><span>${q.name}</span><span class="g-check">${on ? "✓" : "+"}</span></button>${w}</div>`;
+    return `<div class="gear ${on ? "on" : ""}"><button class="g-item" data-q="${id}"><span>${q.name}</span><span class="g-check">${ic(on ? "check" : "plus")}</span></button>${w}</div>`;
   }).join("")}</div>`).join("");
   const missing = store.equipment.filter((id) => eqOf(id)?.weights && !(store.weights[id] || []).length);
   $("#g-hint").textContent = missing.length ? `Indique les poids de : ${missing.map((id) => eqOf(id).name).join(", ")}, pour que je te conseille la bonne charge.` : "Le coach construit ton programme et chaque séance autour de ce matériel.";
@@ -544,10 +558,10 @@ $("#g-done").onclick = () => {
 
 function renderPrefs() {
   const st = custom.styles || store.styles;
-  $("#c-style").innerHTML = STYLES.map((s) => `<button class="chip ${st.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.emoji} ${s.name}</button>`).join("");
+  $("#c-style").innerHTML = STYLES.map((s) => `<button class="chip ${st.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.name}</button>`).join("");
   const same = st.length === store.styles.length && st.every((s) => store.styles.includes(s));
-  $("#c-style-hint").innerHTML = same ? `Ton style enregistré : <b>${styleNames(store.styles)}</b>. Change-le ici pour cette séance seulement ; pour changer pour de bon, dis-le au coach 💬`
-    : `Pour cette séance seulement. Ton style enregistré reste <b>${styleNames(store.styles)}</b> : pour changer pour de bon, dis-le au coach 💬`;
+  $("#c-style-hint").innerHTML = same ? `Ton style enregistré : <b>${styleNames(store.styles)}</b>. Change-le ici pour cette séance seulement ; pour changer pour de bon, dis-le au coach`
+    : `Pour cette séance seulement. Ton style enregistré reste <b>${styleNames(store.styles)}</b> : pour changer pour de bon, dis-le au coach`;
   $("#c-gear").textContent = gearSummary();
   $("#c-gearmode").innerHTML = store.equipment.length ? Object.entries(GEAR_MODES).map(([k, m]) => `<button class="chip ${custom.gear === k ? "on" : ""}" data-g="${k}">${m.short}</button>`).join("") : "";
   $("#c-format").innerHTML = Object.entries(FORMATS).map(([k, f]) => `<button class="chip ${custom.format === k ? "on" : ""}" data-o="${k}">${f.label}</button>`).join("");
@@ -555,7 +569,7 @@ function renderPrefs() {
   // les disciplines de cette séance en premier
   $("#c-levels").innerHTML = STYLES.slice().sort((a, b) => st.includes(b.id) - st.includes(a.id)).map((s) => {
     const v = (custom.levels || store.levels)[s.id];
-    return `<div class="lv ${st.includes(s.id) ? "on" : ""}"><span class="lv-n">${s.emoji} ${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`;
+    return `<div class="lv ${st.includes(s.id) ? "on" : ""}"><span class="lv-n">${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`;
   }).join("");
 }
 $("#c-style").onclick = (e) => {
@@ -571,7 +585,7 @@ function renderCustom() {
   const sp = todaySpec();
   custom = { focus: sp.focus, duration: sp.duration, styles: (sp.styles || store.styles).slice(), gear: sp.gear || store.gearMode, format: store.format, levels: { ...store.levels } };
   const draw = () => {
-    $("#c-focus").innerHTML = FOCUSES.map((f) => `<button class="chip ${f.id === custom.focus ? "on" : ""}" data-f="${f.id}">${FOCUS_EMOJI[f.id]} ${f.name}</button>`).join("");
+    $("#c-focus").innerHTML = FOCUSES.map((f) => `<button class="chip ${f.id === custom.focus ? "on" : ""}" data-f="${f.id}">${f.name}</button>`).join("");
     $("#c-dur").innerHTML = DURATIONS.map((d) => `<button class="chip ${d === custom.duration ? "on" : ""}" data-d="${d}">${d} min</button>`).join("");
 
   };
@@ -609,7 +623,7 @@ function openExercise(ex) {
   sheetCoach.setExercise(ex, f.color);
   $("#x-name").textContent = ex.name;
   const eq = ex.equip.length ? " · " + ex.equip.map(equipName).join(", ") : "";
-  $("#x-muscles").textContent = `${ex.muscles} · niveau ${LEVELS[ex.diff - 1].toLowerCase()}` + eq + (store.profile.avoid.includes(ex.id) ? " · ⚠️ évité dans ton programme" : "");
+  $("#x-muscles").textContent = `${ex.muscles} · niveau ${LEVELS[ex.diff - 1].toLowerCase()}` + eq + (store.profile.avoid.includes(ex.id) ? " · évité dans ton programme" : "");
   $("#x-steps").innerHTML = Coach.steps(ex);
   $("#x-tips").innerHTML = ex.tips.map((t) => `<li>${esc(t)}</li>`).join("");
   $("#x-video").onclick = () => openVideo(ex);
@@ -623,7 +637,7 @@ let libFilter = "all", libDisc = "all", libQ = "";
 let libMore = false; // filtre par zone affiché
 const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 $("#lib-q").oninput = (e) => { libQ = plain(e.target.value.trim()); renderLibrary(); };
-const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement", emoji: "🔥" }, { id: "stretch", name: "Étirements et yoga", emoji: "🙆" }]);
+const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement" }, { id: "stretch", name: "Étirements et yoga" }]);
 function renderLibrary() {
   const chip = (on, f, t) => `<button class="chip ${on ? "on" : ""}" data-f="${f}">${t}</button>`;
   $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Tout") + DISCS.map((d) => chip(libDisc === d.id, d.id, d.name)).join("");
@@ -655,7 +669,7 @@ function renderLibrary() {
       shown++;
       const b = document.createElement("button");
       b.className = "lib-card";
-      b.innerHTML = `<div class="stage"></div><b>${esc(ex.name)}</b><span>${esc(ex.muscles)}</span><i class="dif">${LEVELS[ex.diff - 1]}${ex.equip.length ? " · " + ex.equip.map(equipName).join(", ") : ""}</i>`;
+      b.innerHTML = `<div class="stage"></div><b>${esc(ex.name)}</b><span>${esc(ex.muscles)}</span><i class="dif"><span class="lvl">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= ex.diff ? "on" : ""}"></i>`).join("")}</span>${ex.equip.length ? ex.equip.map(equipName).join(", ") : LEVELS[ex.diff - 1]}</i>`;
       b.onclick = () => openExercise(ex);
       grid.appendChild(b);
       Coach.create(b.querySelector(".stage"), true).setExercise(ex, focusOf(ex.parts.find((p) => p !== "warmup" && p !== "stretch") || "full").color);
@@ -726,7 +740,8 @@ function startSession(sess) {
   $("#player").classList.remove("hidden");
   document.body.style.overflow = "hidden";
   if (!playerCoach) playerCoach = Coach.create($("#p-stage"));
-  $("#p-stage").style.setProperty("--focus", focusOf(sess.focus).color);
+  $("#p-progress").innerHTML = sess.steps.map((s, i) => `<i class="${i && s.kind !== sess.steps[i - 1].kind ? "gap" : ""}"></i>`).join("");
+  $("#p-dial").innerHTML = dial(1, "var(--ph)", { sweep: 360, n: 90, size: 300, len: 10, sw: 2 });
   $("#p-sound").innerHTML = ic("vol_" + store.talk);
   $("#p-play").innerHTML = ic("pause");
   setPhase("ready", store.talk === "full" ? 13 : 6);
@@ -748,7 +763,7 @@ function stepLabel(i) {
   if (st.kind === "warm") return `Échauffement · ${i + 1}/${s.warm.length}`;
   if (st.kind === "cool") return `Étirements · ${i - (s.steps.length - s.cool.length) + 1}/${s.cool.length}`;
   const mains = s.steps.filter((x) => x.kind === "main").length;
-  return `Exercice ${i - s.warm.length + 1}/${mains}${s.rounds > 1 ? ` · Tour ${st.round}/${s.rounds}` : ""}`;
+  return `${i - s.warm.length + 1}/${mains}${s.rounds > 1 ? ` · Tour ${st.round}/${s.rounds}` : ""}`;
 }
 
 function setPhase(phase, secs) {
@@ -762,10 +777,13 @@ function setPhase(phase, secs) {
   player.classList.toggle("cooling", shown.kind === "cool");
   playerCoach.setExercise(shown.ex, focusOf(RUN.sess.focus).color);
   $("#p-badge").textContent = phase === "ready" ? "Prépare-toi" : phase === "rest" ? "Repos" : st.kind === "warm" ? "Échauffement" : st.kind === "cool" ? "Étirement" : "Effort";
-  $("#p-name").textContent = phase === "rest" ? `Ensuite : ${shown.ex.name}` : shown.ex.name;
+  $("#p-name").textContent = shown.ex.name;
   $("#p-muscles").textContent = shown.ex.muscles + (shown.ex.equip.length ? " · " + shown.ex.equip.map(equipName).join(", ") : "") + (shown.kg ? " · " + shown.kg.txt : "");
   $("#p-step").textContent = stepLabel(phase === "rest" ? RUN.i + 1 : RUN.i);
-  $("#p-bar").style.width = `${(RUN.i / steps.length) * 100}%`;
+  const at = phase === "rest" ? RUN.i + 1 : RUN.i;
+  [...$("#p-progress").children].forEach((s, i) => { s.classList.toggle("done", i < at); s.classList.toggle("now", i === at); });
+  const nx = steps[(phase === "rest" ? RUN.i + 1 : RUN.i) + 1];
+  $("#p-up").innerHTML = nx ? `<small>Ensuite</small> ${esc(nx.ex.name)}` : "<small>Dernier exercice</small>";
   RUN.tipIdx = 0;
   showTip(shown.ex, phase);
   if ($("#sheet-steps").classList.contains("on")) renderStepList();
@@ -800,12 +818,13 @@ function tick() {
   if (left <= 0) advance(); else render();
 }
 function renderClock() {
-  $("#p-clock").textContent = `${mmss(elapsed())} / ~${Math.round(RUN.sess.total / 60)} min`;
+  $("#p-clock").textContent = `${mmss(elapsed())} / ${Math.round(RUN.sess.total / 60)} min`;
 }
 function render() {
   const left = Math.max(0, (RUN.endAt - Date.now()) / 1000);
   $("#p-sec").textContent = Math.ceil(left);
-  $("#p-ring").style.strokeDashoffset = (326.7 * (1 - left / RUN.len)).toFixed(1);
+  const tk = $$("#p-dial path"), on = Math.round((left / RUN.len) * tk.length);
+  if (on !== RUN.ticks) { RUN.ticks = on; tk.forEach((t, i) => t.classList.toggle("on", i < on)); }
   renderClock();
 }
 function goWork(i) {
@@ -904,7 +923,7 @@ $("#p-close").onclick = () => {
   else if (wasRunning) togglePause();
 };
 $("#btn-start").onclick = () => startSession(today);
-$("#home-acts").onclick = (e) => { if (e.target.closest("#btn-shuffle")) { newVariant(); renderHome(); } };
+$("#btn-shuffle").onclick = () => { newVariant(); renderHome(); };
 
 /* ----- Liste des exercices de la séance (déjà faits / en cours / à venir) ----- */
 function renderStepList() {
@@ -912,14 +931,14 @@ function renderStepList() {
   const cur = RUN.phase === "rest" ? RUN.i + 1 : RUN.i;
   let html = "", head = "";
   steps.forEach((st, i) => {
-    const h = st.kind === "warm" ? "🔥 Échauffement" : st.kind === "cool" ? "🙆 Étirements" : s.rounds > 1 ? `💪 Tour ${st.round}/${s.rounds}` : "💪 Exercices";
+    const h = st.kind === "warm" ? "Échauffement" : st.kind === "cool" ? "Étirements" : s.rounds > 1 ? `Tour ${st.round}/${s.rounds}` : "Exercices";
     if (h !== head) { html += `<li class="round">${h}</li>`; head = h; }
     const state = i < cur ? "done" : i === cur ? "now" : "";
-    const mark = i < cur ? "✓" : i === cur ? "▶" : "";
+    const mark = i < cur ? ic("check") : i === cur ? ic("play") : i + 1;
     html += `<li class="${state}" data-i="${i}"><span class="st">${mark}</span><span class="nm">${esc(st.ex.name)}</span><span class="meta">${st.kg ? st.kg.txt + " · " : ""}${st.work} s</span></li>`;
   });
   $("#steps-list").innerHTML = html;
-  $("#steps-sub").textContent = `${cur}/${steps.length} faits · ⏱ ${mmss(elapsed())} écoulées · touche un exercice pour y aller`;
+  $("#steps-sub").textContent = `${cur}/${steps.length} faits · ${mmss(elapsed())} écoulées · touche un exercice pour y aller`;
 }
 $("#p-list").onclick = () => {
   if (!RUN) return;
@@ -948,9 +967,10 @@ function finishSession(completed) {
   RUN = null;
   $("#player").classList.add("hidden");
   talk(completed ? `${SAY.end} ${SAY.end2}` : `${SAY.stop} ${SAY.stop2}`, completed ? SAY.end : SAY.stop);
-  $("#f-title").textContent = completed ? "Séance terminée !" : "Séance arrêtée";
-  $(".trophy").textContent = completed ? "🏆" : "👏";
-  $("#f-sub").textContent = `${minutes} min · ${exDone} exercice${exDone > 1 ? "s" : ""} · ${focusOf(pendingResult.sess.focus).name}`;
+  $("#f-title").textContent = completed ? "Séance terminée" : "Séance arrêtée";
+  $("#f-dial").innerHTML = dial(exDone / pendingResult.sess.steps.length, "var(--hi)", { sweep: 360, n: 60, size: 160, len: 10 }) + ic(completed ? "check" : "pause");
+  $("#f-sub").textContent = focusOf(pendingResult.sess.focus).name;
+  $("#f-spec").innerHTML = spec([[`${minutes}<em>min</em>`, "Durée"], [exDone, "Étapes"], [`${Sante.kcalOf(pendingResult.sess, minutes)}<em>kcal</em>`, "Dépense"]]);
   $("#f-reply").textContent = "";
   $$(".feel button").forEach((b) => { b.classList.remove("on"); b.disabled = false; });
   $("#f-done").classList.add("hidden");
@@ -970,13 +990,13 @@ $$(".feel button").forEach((b) => (b.onclick = () => {
   Sante.workout(sess, minutes);
   if (sess.spec.src === "program" && store.program && (completed || minutes >= sess.duration / 2)) store.program.done++;
   const reply = feel === "facile"
-    ? (after > before ? `Noté ! La prochaine fois je passe au niveau « ${LEVELS[after - 1]} » ${where} 😏` : "Tu es déjà au niveau max, respect 🫡")
+    ? (after > before ? `Noté ! La prochaine fois je passe au niveau « ${LEVELS[after - 1]} » ${where}` : "Tu es déjà au niveau max, respect")
     : feel === "dur"
-      ? (after < before ? `Pas de souci, je baisse au niveau « ${LEVELS[after - 1]} » ${where}. L'important c'est la régularité 🫶` : "On garde ce niveau, il est fait pour toi. Ça va venir 💪")
-      : "Parfait, on garde ce rythme ! 💪";
+      ? (after < before ? `Pas de souci, je baisse au niveau « ${LEVELS[after - 1]} » ${where}. L'important c'est la régularité` : "On garde ce niveau, il est fait pour toi. Ça va venir")
+      : "Parfait, on garde ce rythme !";
   const meal = typeof planAfterSession === "function" ? planAfterSession(store.history[store.history.length - 1].kcal || 0) : "";
   $("#f-reply").textContent = reply + (meal ? "\n\n" + meal : "");
-  chatPush("bot", `📝 Séance ${focusOf(sess.focus).name} : ${FEELS[feel].label.toLowerCase()}. ${reply}`);
+  chatPush("bot", `Séance ${focusOf(sess.focus).name} : ${FEELS[feel].label.toLowerCase()}. ${reply}`);
   pendingResult = null;
   save();
   $("#f-done").classList.remove("hidden");
@@ -992,7 +1012,7 @@ const AVOID = {
   dos: { ids: ["goodmorning", "legraise", "burpee", "superman", "situp", "flutter", "swimmers", "dbrdl", "kbswing", "rollup", "hundred", "abwheel", "hollow"], txt: "on protège ton dos (pas de relevés de jambes, good morning ni burpees)" },
   epaules: { ids: ["pushup", "shouldertap", "burpee", "pike", "updown", "dbpress", "dblateral", "dips", "pullup", "hangknee", "handlepush", "lsit", "abwheel"], txt: "on ménage tes épaules (pompes classiques retirées)" },
   poignets: { ids: ["pushup", "kneepushup", "shouldertap", "climber", "burpee", "birddog", "pike", "updown", "donkey", "dog", "dips", "abwheel", "inchworm", "swan", "cobra"], txt: "on évite les appuis sur les mains pour tes poignets" },
-  sauts: { ids: ["jacks", "jumpsquat", "burpee", "highknees", "buttkicks", "skaters", "jumprope"], txt: "zéro saut, tes voisins te remercient 🤫" },
+  sauts: { ids: ["jacks", "jumpsquat", "burpee", "highknees", "buttkicks", "skaters", "jumprope"], txt: "zéro saut, tes voisins te remercient" },
 };
 
 EXERCISES.forEach((e) => (e.hurts || []).forEach((k) => AVOID[k].ids.push(e.id)));
@@ -1007,36 +1027,36 @@ if (store.exoV !== 28) {
 
 const QUESTIONS = [
   { key: "goal", ask: "Quel est ton objectif principal ?",
-    opts: Object.entries(GOALS).map(([v, g]) => ({ label: `${g.emoji} ${g.label}`, value: v })) },
+    opts: Object.entries(GOALS).map(([v, g]) => ({ label: `${g.label}`, value: v })) },
   { key: "focus", ask: "Tu veux insister sur une partie du corps ?",
-    opts: FOCUSES.map((f) => ({ label: `${FOCUS_EMOJI[f.id]} ${f.name}`, value: f.id })) },
+    opts: FOCUSES.map((f) => ({ label: `${f.name}`, value: f.id })) },
   { key: "style", ask: "Tu préfères quel style d'entraînement ?",
-    opts: STYLES.map((x) => ({ label: `${x.emoji} ${x.name}`, value: x.id })).concat([{ label: "🎲 Un peu de tout", value: "mix" }]) },
+    opts: STYLES.map((x) => ({ label: `${x.name}`, value: x.id })).concat([{ label: "Un peu de tout", value: "mix" }]) },
   { key: "equip", ask: "Tu as du matériel chez toi ? (haltères, kettlebell, élastique, barre de traction, roue abdo…)",
-    opts: [{ label: "🙅 Rien, juste mon corps", value: "none" }, { label: "🏋️ Oui, je coche ce que j'ai", value: "@equip" }] },
+    opts: [{ label: "Rien, juste mon corps", value: "none" }, { label: "Oui, je coche ce que j'ai", value: "@equip" }] },
   { key: "level", ask: "Et niveau sport, tu en es où en ce moment ?",
-    opts: [{ label: "🐣 Débutant", value: 1 }, { label: "🚶 Je bouge un peu", value: 2 }, { label: "🏃 Régulier", value: 3 }, { label: "🏆 Très sportif", value: 4 }] },
+    opts: [{ label: "Débutant", value: 1 }, { label: "Je bouge un peu", value: 2 }, { label: "Régulier", value: 3 }, { label: "Très sportif", value: 4 }] },
   { key: "days", ask: "Combien de séances par semaine tu peux faire ?",
     opts: [2, 3, 4, 5].map((n) => ({ label: `${n} par semaine`, value: n })) },
   { key: "duration", ask: "Combien de temps par séance, environ ?",
     opts: DURATIONS.map((d) => ({ label: `${d} min`, value: d })) },
   { key: "sex", ask: "Pour adapter tes séances et ton alimentation : tu es…", skip: () => !!store.profile.sex,
-    opts: [{ label: "👩 Une femme", value: "f" }, { label: "👨 Un homme", value: "h" }] },
+    opts: [{ label: "Une femme", value: "f" }, { label: "Un homme", value: "h" }] },
   { key: "body", ask: "Écris-moi ton âge, ta taille et ton poids, par exemple « 25 ans, 178 cm, 72 kg ». Je m'en sers pour calculer tes calories et suivre tes résultats.",
-    skip: () => !!(store.profile.age && store.profile.height && (store.profile.body || []).length), opts: [{ label: "⏭️ Plus tard", value: "skip" }] },
+    skip: () => !!(store.profile.age && store.profile.height && (store.profile.body || []).length), opts: [{ label: "Plus tard", value: "skip" }] },
   { key: "pain", ask: "Tu as des douleurs ou des contraintes ? (genoux, dos, voisins à ne pas réveiller…)",
-    opts: [{ label: "👍 Aucune", value: "none" }, { label: "🦵 Genoux", value: "genoux" }, { label: "🧍 Dos", value: "dos" }, { label: "💪 Épaules", value: "epaules" }, { label: "✋ Poignets", value: "poignets" }, { label: "🤫 Pas de sauts", value: "sauts" }] },
+    opts: [{ label: "Aucune", value: "none" }, { label: "Genoux", value: "genoux" }, { label: "Dos", value: "dos" }, { label: "Épaules", value: "epaules" }, { label: "Poignets", value: "poignets" }, { label: "Pas de sauts", value: "sauts" }] },
   { key: "weeks", ask: "Sur combien de temps tu veux ton programme ?",
     opts: [4, 8, 12].map((n) => ({ label: `${n} semaines`, value: n })) },
   { key: "extra", ask: "Une dernière précision avant que je crée ton programme ? Écris-la, sinon appuie sur « C'est tout ».",
-    opts: [{ label: "✅ C'est tout", value: "done" }] },
+    opts: [{ label: "C'est tout", value: "done" }] },
 ];
 
 const AFTER_OPTS = [
-  { label: "📅 Voir ma séance du jour", value: "@home" },
-  { label: "⬆️ Plus difficile", value: "@harder" },
-  { label: "⬇️ Plus facile", value: "@easier" },
-  { label: "🤕 J'ai mal quelque part", value: "@pain" },
+  { label: "Voir ma séance du jour", value: "@home" },
+  { label: "Plus difficile", value: "@harder" },
+  { label: "Plus facile", value: "@easier" },
+  { label: "J'ai mal quelque part", value: "@pain" },
 ];
 
 function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
@@ -1133,19 +1153,19 @@ function understand(raw) {
   else if (/demi.?heure/.test(t)) out.duration = 30;
   if ((m = t.match(/(\d{1,2})\s*(semaines?|sem)\b/))) out.weeks = clamp(+m[1], 2, 16);
   else if ((m = t.match(/(\d{1,2})\s*mois\b/))) out.weeks = clamp(+m[1] * 4, 2, 16);
-  else if (/(ete|vacances|plage|maillot)/.test(t)) { out.weeks = 8; out.acks.push("L'objectif plage, j'adore 🏖️"); }
+  else if (/(ete|vacances|plage|maillot)/.test(t)) { out.weeks = 8; out.acks.push("L'objectif plage, j'adore"); }
 
   // difficulté
   if (/(plus dur|plus difficile|trop facile|plus intense)/.test(t)) out.harder = true;
   if (/(plus facile|trop dur|trop difficile|moins intense|epuise|creve)/.test(t)) out.easier = true;
 
   // conseils généraux
-  if (/courbature/.test(t)) out.tip = "Les courbatures c'est normal au début 😅 Bois bien, étire-toi doucement et fais une séance légère : bouger aide à récupérer.";
-  else if (/(manger|alimentation|nourriture|proteine|regime|repas)/.test(t)) out.tip = "Côté assiette : des légumes à chaque repas, des protéines (œufs, poisson, viande, légumineuses), de l'eau, et pas trop de sucre. Pas besoin de régime extrême 😉";
-  else if (/(motivation|motive|flemme|envie)/.test(t)) out.tip = "La flemme arrive à tout le monde ! Astuce : mets ta tenue et lance juste l'échauffement. Une fois lancé, le plus dur est fait 🔥";
-  else if (/(sommeil|dormir|dors)/.test(t)) out.tip = "Le sommeil c'est là que les muscles se reconstruisent 😴 Vise 8 h par nuit, c'est aussi important que l'entraînement.";
-  else if (/(\beau\b|boire|hydrat)/.test(t)) out.tip = "Bois avant, pendant et après la séance, par petites gorgées 💧";
-  else if (/(echauff|etire|etirement)/.test(t)) out.tip = "Chaque séance commence par 3 mouvements d'échauffement et finit par 3 étirements, c'est prévu 👍";
+  if (/courbature/.test(t)) out.tip = "Les courbatures c'est normal au début Bois bien, étire-toi doucement et fais une séance légère : bouger aide à récupérer.";
+  else if (/(manger|alimentation|nourriture|proteine|regime|repas)/.test(t)) out.tip = "Côté assiette : des légumes à chaque repas, des protéines (œufs, poisson, viande, légumineuses), de l'eau, et pas trop de sucre. Pas besoin de régime extrême";
+  else if (/(motivation|motive|flemme|envie)/.test(t)) out.tip = "La flemme arrive à tout le monde ! Astuce : mets ta tenue et lance juste l'échauffement. Une fois lancé, le plus dur est fait";
+  else if (/(sommeil|dormir|dors)/.test(t)) out.tip = "Le sommeil c'est là que les muscles se reconstruisent Vise 8 h par nuit, c'est aussi important que l'entraînement.";
+  else if (/(\beau\b|boire|hydrat)/.test(t)) out.tip = "Bois avant, pendant et après la séance, par petites gorgées";
+  else if (/(echauff|etire|etirement)/.test(t)) out.tip = "Chaque séance commence par 3 mouvements d'échauffement et finit par 3 étirements, c'est prévu";
   return out;
 }
 
@@ -1158,9 +1178,9 @@ function chatPush(who, text) {
 function appendMsg(who, text) {
   const d = document.createElement("div");
   d.className = "msg " + who;
-  d.textContent = text;
+  d.textContent = noEmo(text);
   $("#chat").appendChild(d);
-  d.scrollIntoView({ block: "end", behavior: "smooth" });
+  chatEnd();
 }
 function botSay(lines, then) {
   const arr = [].concat(lines).filter(Boolean);
@@ -1171,7 +1191,7 @@ function botSay(lines, then) {
   const next = () => {
     if (i >= arr.length) { typing.remove(); then && then(); return; }
     $("#chat").appendChild(typing);
-    typing.scrollIntoView({ block: "end", behavior: "smooth" });
+    chatEnd();
     setTimeout(() => { typing.remove(); chatPush("bot", arr[i++]); next(); }, 450 + Math.min(700, arr[i].length * 8));
   };
   next();
@@ -1179,6 +1199,7 @@ function botSay(lines, then) {
 function setQuick(opts) {
   $("#quick").innerHTML = opts.map((o, i) => `<button class="chip" data-i="${i}">${esc(o.label)}</button>`).join("");
   $("#quick").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) onAnswer(opts[+b.dataset.i]); };
+  chatEnd();
 }
 
 function currentQ() {
@@ -1200,7 +1221,7 @@ function applyUnderstanding(u) {
   for (const k of ["goal", "focus", "level", "days", "duration", "weeks"]) {
     if (u[k] !== undefined) a[k] = u[k];
   }
-  if (u.goal) acks.push(`Objectif « ${GOALS[u.goal].label} » ${GOALS[u.goal].emoji}`);
+  if (u.goal) acks.push(`Objectif « ${GOALS[u.goal].label} »`);
   if (u.focus) acks.push(`on insiste sur : ${focusOf(u.focus).name.toLowerCase()}`);
   if (u.days) acks.push(`${u.days} séances par semaine`);
   if (u.duration) acks.push(`${u.duration} min par séance`);
@@ -1247,14 +1268,14 @@ function onAnswer(opt) {
   if (opt.value === "@home") { showView("view-home"); return; }
   if (opt.value === "@harder" || opt.value === "@easier") {
     bumpLevels(opt.value === "@harder" ? 1 : -1); save();
-    return botSay(`C'est noté, niveau « ${LEVELS[store.level - 1]} » pour tes prochaines séances ${opt.value === "@harder" ? "😤" : "🫶"}`, askNext);
+    return botSay(`C'est noté, niveau « ${LEVELS[store.level - 1]} » pour tes prochaines séances ${opt.value === "@harder" ? "" : ""}`, askNext);
   }
-  if (opt.value === "@pain") { store.chat.stage = "painUpdate"; save(); return botSay("Aïe 😬 Où ça ?", askNext); }
+  if (opt.value === "@pain") { store.chat.stage = "painUpdate"; save(); return botSay("Aïe Où ça ?", askNext); }
   if (st === "painUpdate") {
     store.chat.stage = "done";
     AVOID[opt.value].ids.forEach((id) => { if (!store.profile.avoid.includes(id)) store.profile.avoid.push(id); });
     save(); renderCoachCard();
-    return botSay([`OK, ${AVOID[opt.value].txt}. J'ai adapté tes séances.`, "Si la douleur est forte ou dure plusieurs jours, demande l'avis d'un médecin 🩺"], askNext);
+    return botSay([`OK, ${AVOID[opt.value].txt}. J'ai adapté tes séances.`, "Si la douleur est forte ou dure plusieurs jours, demande l'avis d'un médecin"], askNext);
   }
   const q = currentQ();
   if (!q) return askNext();
@@ -1265,20 +1286,20 @@ function onAnswer(opt) {
     if (opt.value !== "none") {
       AVOID[opt.value].ids.forEach((id) => { if (!store.profile.avoid.includes(id)) store.profile.avoid.push(id); });
       ack = `Noté : ${AVOID[opt.value].txt}.`;
-    } else ack = "Super, aucune contrainte 👍";
+    } else ack = "Super, aucune contrainte";
   } else if (q.key === "style") {
     a.style = true;
     store.styles = opt.value === "mix" ? ["pdc", "calis", "pilates", "hiit"].concat(store.equipment.length ? ["muscu"] : []) : [opt.value];
-    ack = opt.value === "mix" ? "Parfait, je varie les plaisirs 🎲"
-      : opt.value === "muscu" ? "Top ! Coche ton matériel juste après, je m'en servirai 🏋️"
-      : `Va pour ${STYLES.find((x) => x.id === opt.value).name.toLowerCase()} 👌`;
+    ack = opt.value === "mix" ? "Parfait, je varie les plaisirs"
+      : opt.value === "muscu" ? "Top ! Coche ton matériel juste après, je m'en servirai"
+      : `Va pour ${STYLES.find((x) => x.id === opt.value).name.toLowerCase()}`;
   } else if (q.key === "equip") {
     a.equip = true;
     if (opt.value === "@equip") {
       if (store.gearMode === "off") store.gearMode = "focus";
       openSheet("sheet-gear");
-      ack = "Coche ton matériel et les poids que tu as dans le panneau qui s'ouvre. Je construis ton programme autour, et tu peux le modifier quand tu veux avec le bouton 🏋️ de l'accueil.";
-    } else { store.gearMode = "off"; ack = "Pas de souci, tout au poids du corps 💪"; }
+      ack = "Coche ton matériel et les poids que tu as dans le panneau qui s'ouvre. Je construis ton programme autour, et tu peux le modifier quand tu veux avec le bouton de l'accueil.";
+    } else { store.gearMode = "off"; ack = "Pas de souci, tout au poids du corps"; }
   } else if (q.key === "extra") {
     a.extra = true;
   } else if (q.key === "body") {
@@ -1287,9 +1308,9 @@ function onAnswer(opt) {
     if (q.key === "sex") store.profile.sex = opt.value;
     a[q.key] = opt.value;
     ack = {
-      goal: { perte: "Top ! On va mélanger cardio et renforcement pour brûler un max 🔥", muscle: "Let's go ! Plus d'effort, plus de récup, et ça va pousser 💪", endurance: "Parfait, on va travailler ton souffle 🫁", tonifier: "Bien vu, on va dessiner tout ça ✨", forme: "Excellent choix, on y va progressivement 🙂" }[opt.value],
+      goal: { perte: "Top ! On va mélanger cardio et renforcement pour brûler un max", muscle: "Let's go ! Plus d'effort, plus de récup, et ça va pousser", endurance: "Parfait, on va travailler ton souffle", tonifier: "Bien vu, on va dessiner tout ça", forme: "Excellent choix, on y va progressivement" }[opt.value],
       focus: `Ok, ${focusOf(opt.value).name.toLowerCase()} en priorité.`,
-      level: opt.value <= 1 ? "Pas de stress, tout le monde commence quelque part 🐣" : "Bien, je calibre le niveau en conséquence.",
+      level: opt.value <= 1 ? "Pas de stress, tout le monde commence quelque part" : "Bien, je calibre le niveau en conséquence.",
       days: opt.value >= 5 ? "Motivé ! Je garde des séances variées pour que ton corps récupère." : "C'est un bon rythme pour progresser.",
       duration: "Noté !",
       sex: "Merci, c'est noté.",
@@ -1305,7 +1326,7 @@ function onFreeText(text, again) {
   const u = understand(text);
   const st = store.chat.stage;
   const lines = [];
-  if (u.medical) lines.push("⚠️ Si tu as une douleur à la poitrine, un malaise ou des vertiges, arrête-toi et consulte un médecin. Ta santé passe avant tout.");
+  if (u.medical) lines.push("Si tu as une douleur à la poitrine, un malaise ou des vertiges, arrête-toi et consulte un médecin. Ta santé passe avant tout.");
 
   if (st === "done" || st === "painUpdate") {
     store.chat.stage = "done";
@@ -1325,12 +1346,12 @@ function onFreeText(text, again) {
     if (u.easier) { bumpLevels(-1); acks.push(`niveau baissé à « ${LEVELS[store.level - 1]} »`); }
     const changed = before !== JSON.stringify(store.chat.answers);
     if (changed) rebuildProgram();
-    if (acks.length) lines.push("C'est noté : " + acks.join(", ") + ". J'ai mis à jour ton programme ✅");
+    if (acks.length) lines.push("C'est noté : " + acks.join(", ") + ". J'ai mis à jour ton programme");
     if (acks.length) prefsChanged = true;
     if (u.tip) lines.push(u.tip);
     if (!acks.length && !u.tip && !u.medical) {
       store.profile.notes.push(text);
-      lines.push("Je garde ça en tête 📝 Tu peux me dire par exemple : « 4 séances par semaine », « 30 min », « j'ai mal au genou », « plus difficile », « je passe au pilates », « débutant en callisthénie », « que des exercices différents », « j'ai des haltères de 4 et 8 kg », ou me poser une question sur les courbatures, l'alimentation, la motivation…");
+      lines.push("Je garde ça en tête Tu peux me dire par exemple : « 4 séances par semaine », « 30 min », « j'ai mal au genou », « plus difficile », « je passe au pilates », « débutant en callisthénie », « que des exercices différents », « j'ai des haltères de 4 et 8 kg », ou me poser une question sur les courbatures, l'alimentation, la motivation…");
     }
     save(); renderCoachCard();
     return botSay(lines, askNext);
@@ -1348,7 +1369,7 @@ function onFreeText(text, again) {
     const miss = [!store.profile.age && "ton âge", !store.profile.height && "ta taille", !(store.profile.body || []).length && "ton poids"].filter(Boolean);
     if (miss.length) return botSay(`Il me manque ${miss.join(", ")}. Par exemple : « 25 ans, 178 cm, 72 kg ».`, () => setQuick(q.opts));
     store.chat.answers.body = true; save();
-    return botSay("Merci, c'est noté 👍", askNext);
+    return botSay("Merci, c'est noté", askNext);
   }
   const acks = applyUnderstanding(u);
   if (q && q.key === "extra") {
@@ -1356,12 +1377,12 @@ function onFreeText(text, again) {
     if (!acks.length && !u.tip) store.profile.notes.push(text);
   }
   if (q && q.key === "pain" && store.chat.answers.pain === undefined && /\b(non|nan|rien|aucune?)\b/.test(norm(text))) store.chat.answers.pain = true;
-  if (acks.length) lines.push("Compris : " + acks.join(", ") + " 👍");
+  if (acks.length) lines.push("Compris : " + acks.join(", ") + "");
   if (u.tip) lines.push(u.tip);
   const answered = q && store.chat.answers[q.key] !== undefined;
   const know = !answered && !acks.length && !u.tip ? Savoir.answer(text) : null;
-  if (know) lines.push(...know.lines, "On reprend ton bilan 👇");
-  else if (!answered && !acks.length && !u.tip) lines.push("Hmm, je n'ai pas tout compris 🤔 Choisis une réponse ci-dessous ou reformule.");
+  if (know) lines.push(...know.lines, "On reprend ton bilan");
+  else if (!answered && !acks.length && !u.tip) lines.push("Hmm, je n'ai pas tout compris Choisis une réponse ci-dessous ou reformule.");
   save();
   botSay(lines, askNext);
 }
@@ -1405,47 +1426,35 @@ function finishProgram() {
   const link = typeof linkFromSport === "function" ? linkFromSport() : null;
   renderCoachCard();
   const pr = store.program;
-  const weekList = pr.sessions.filter((s) => s.week === 1).map((s) => `${FOCUS_EMOJI[s.focus]} ${focusOf(s.focus).name}`).join("\n");
+  const weekList = pr.sessions.filter((s) => s.week === 1).map((s) => `${focusOf(s.focus).name}`).join("\n");
   botSay([
-    "Je crée ton programme… 🛠️",
-    `Voilà ! ${pr.weeks} semaines, ${pr.days} séances de ${pr.duration} min par semaine, objectif ${GOALS[pr.goal].label.toLowerCase()} ${GOALS[pr.goal].emoji}`,
+    "Je crée ton programme…",
+    `Voilà ! ${pr.weeks} semaines, ${pr.days} séances de ${pr.duration} min par semaine, objectif ${GOALS[pr.goal].label.toLowerCase()}`,
     `Ta semaine type :\n${weekList}`,
     `Style : ${styleNames(store.styles)}\nMatériel : ${gearSummary()}${store.equipment.length && store.gearMode !== "off" ? "\nTes séances sont construites autour de ce matériel, avec la charge conseillée à chaque exercice." : ""}\nChaque séance commence par des échauffements et finit par des étirements choisis pour les muscles travaillés.`,
-    `J'augmente la difficulté petit à petit, et je m'adapte à ton ressenti après chaque séance. Ta première séance t'attend dans l'onglet « Aujourd'hui » 💪`,
-    link && `🥗 ${link.msg}${link.miss && link.miss.length ? `\n⚠️ Pour des calories précises, complète ${link.miss.join(", ")} dans le Profil.` : ""}\nTes séances et ton alimentation sont reliées : les jours de séance tu manges plus, et chaque semaine je fais le bilan des deux. Tout est dans « 🎯 Mon plan » en haut de l'onglet Coach.`,
+    `J'augmente la difficulté petit à petit, et je m'adapte à ton ressenti après chaque séance. Ta première séance t'attend dans Aujourd'hui.`,
+    link && `${link.msg}${link.miss && link.miss.length ? `\nPour des calories précises, complète ${link.miss.join(", ")} dans le Profil.` : ""}\nTes séances et ton alimentation sont reliées : les jours de séance tu manges plus, et chaque semaine je fais le bilan des deux. Ton programme est dans Sport, ton plan alimentaire dans Nutrition › Menus.`,
     "Tu peux m'écrire à tout moment pour ajuster : « plus difficile », « 4 fois par semaine », « j'ai mal au genou »…",
   ], () => { renderPlanCard(); askNext(); });
 }
 
-let progOpen = false;
 function renderCoachCard() {
-  const pr = store.program;
-  const el = $("#program-card");
-  if (!pr) { el.innerHTML = ""; return; }
-  const pct = Math.round((pr.done / pr.sessions.length) * 100);
-  const curWeek = pr.sessions[Math.min(pr.done, pr.sessions.length - 1)].week;
+  const pr = store.program, el = $("#program-card");
+  if (!pr) { el.innerHTML = `<p class="hint">Pas encore de programme.</p><button class="btn-primary" data-go="view-coach" data-cm="sport">Créer mon programme</button>`; return; }
+  const cur = pr.sessions[Math.min(pr.done, pr.sessions.length - 1)].week;
   let weeks = "";
   for (let w = 1; w <= pr.weeks; w++) {
     const ss = pr.sessions.map((s, i) => ({ ...s, i })).filter((s) => s.week === w);
-    weeks += `<div class="week"><span>Semaine ${w}</span>${ss.map((s) => `<div class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}" title="${focusOf(s.focus).name}">${FOCUS_EMOJI[s.focus]}</div>`).join("")}</div>`;
+    weeks += `<div class="week ${w === cur ? "cur" : ""}"><span>S${w}</span>${ss.map((s) => `<div class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}" title="${focusOf(s.focus).name}">${FOCUS_ABBR[s.focus]}</div>`).join("")}</div>`;
   }
   const av = store.profile.avoid.map((id) => byId(id)?.name).filter(Boolean);
-  el.innerHTML = `<details class="prog fold" ${progOpen ? "open" : ""}>
-    <summary><div class="pg-sum"><b>Semaine ${curWeek} sur ${pr.weeks}</b><small>${pr.done}/${pr.sessions.length} séances · ${pr.days} par semaine · ${pr.duration} min</small><div class="bar"><div style="width:${pct}%"></div></div></div>${ic("chev", "fold-c")}</summary>
+  el.innerHTML = `${spec([[`${pr.done}<em>/${pr.sessions.length}</em>`, "Séances"], [`${cur}<em>/${pr.weeks}</em>`, "Semaine"], [pr.days, "Par semaine"], [`${pr.duration}<em>min</em>`, "Durée"]])}
     <div class="weeks">${weeks}</div>
-    <div class="prog-gear">
-      <p><b>Style</b> ${styleNames(store.styles)}</p>
-      <p><b>Format</b> ${store.format === "varie" ? "que des exercices différents" : "en circuit"}</p>
-      <p><b>Matériel</b> ${gearSummary()}</p>
-      ${av.length ? `<p><b>Évités</b> ${av.join(", ")}</p>` : ""}
-      <p class="hint">Pour changer quelque chose, écris-le dans la discussion.</p>
-    </div>
-  </details>`;
-  el.firstElementChild.ontoggle = (e) => { progOpen = e.target.open; };
+    <dl class="kv"><dt>Objectif</dt><dd>${GOALS[pr.goal].label}</dd><dt>Style</dt><dd>${styleNames(store.styles)}</dd><dt>Format</dt><dd>${store.format === "varie" ? "Exercices différents" : "Circuit"}</dd><dt>Matériel</dt><dd>${gearSummary()}</dd>${av.length ? `<dt>Évités</dt><dd>${av.join(", ")}</dd>` : ""}</dl>
+    <button class="btn-small ghost wide" data-go="view-coach" data-cm="sport">${ic("chat")} Modifier avec le coach</button>`;
 }
 
 function renderCoach() {
-  renderCoachCard();
   if (typeof renderPlanCard === "function") renderPlanCard();
   const chat = $("#chat");
   chat.innerHTML = "";
@@ -1462,7 +1471,7 @@ function startInterview() {
   save();
   $("#chat").innerHTML = "";
   botSay([
-    "Salut ! Je suis ton coach 🧑‍🏫",
+    "Salut ! Je suis ton coach",
     "Je vais te poser quelques questions pour te créer un programme vraiment adapté à toi.",
     "Tu peux répondre avec les boutons, ou m'écrire librement. Par exemple : « je veux perdre du ventre, 3 fois par semaine, 20 min, mais j'ai mal au genou ».",
   ], askNext);
@@ -1483,7 +1492,6 @@ $("#composer").onsubmit = (e) => {
 
 /* ================= Démarrage ================= */
 renderCoachPicks();
-showView("view-home");
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }

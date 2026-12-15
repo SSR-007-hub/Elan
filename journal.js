@@ -34,45 +34,42 @@ const jAteMenu = (dk, slotId) => jDay(dk).some((x) => x.ref === dk + "|" + slotI
 
 /* ================= écran « Journal » ================= */
 let jOff = 0; // 0 = aujourd'hui, -1 = hier…
+const round1 = (x) => nb(Math.round(x * 100) / 100);
 function journalHTML() {
-  const d = new Date(); d.setDate(d.getDate() + jOff);
-  const dk = dayKey(d), N = needs(dk), T = jTotals(dk), left = N.kcal - T.k;
-  const label = jOff === 0 ? "Aujourd'hui" : jOff === -1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
-  const pct = Math.min(1, T.k / N.kcal), over = left < 0;
-  const bar = (v, max, lab, col) => `<div class="mac"><div class="mac-h"><span>${lab}</span><b>${r0(v)}<small> / ${max} g</small></b></div><div class="mac-t"><div style="width:${Math.min(100, (v / max) * 100)}%;background:${col}"></div></div></div>`;
+  const at = (o) => { const x = new Date(); x.setDate(x.getDate() + o); return x; };
+  const d = at(jOff), dk = dayKey(d), N = needs(dk), T = jTotals(dk), left = N.kcal - T.k, over = left < 0;
+  // sept jours à la fois, avec le niveau de calories de chacun
+  const end = -Math.floor(-jOff / 7) * 7, strip = Array.from({ length: 7 }, (_, i) => end - 6 + i).map((o) => {
+    const x = at(o), k = dayKey(x), v = Math.min(1, jTotals(k).k / needs(k).kcal);
+    return `<button class="${o === jOff ? "on" : ""}" data-jset="${o}"><small>${x.toLocaleDateString("fr-FR", { weekday: "narrow" })}</small><b>${x.getDate()}</b><i><em style="width:${Math.round(v * 100)}%"></em></i></button>`;
+  }).join("");
+  const label = jOff === 0 ? "Aujourd'hui" : jOff === -1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const mac = (v, max, lab, col) => `<div><small>${lab}</small><b>${r0(v)}<em>/ ${max} g</em></b>${meter(v / max, col)}</div>`;
   const menu = dayMenu(dk);
   const slots = slotsOf().map((s) => {
     const items = jDay(dk).filter((x) => x.slot === s.id), sk = items.reduce((a, x) => a + x.k, 0);
     const m = menu.find((x) => x.s.id === s.id);
-    const sug = !items.length && m && m.r ? `<div class="j-sug"><span><small>Idée · ${kf(m.mac.k)} kcal</small>${esc(m.r.n)}</span><button class="eat-btn" data-eat="${dk}|${s.id}" aria-label="Je l'ai mangé">${ic("check")}</button></div>` : "";
+    const sug = !items.length && m && m.r ? `<div class="j-sug">${foodIc(m.r.emo)}<span><small>Suggestion · ${kf(m.mac.k)} kcal</small>${esc(m.r.n)}</span><button class="eat-btn" data-eat="${dk}|${s.id}" aria-label="Je l'ai mangé">${ic("check")}</button></div>` : "";
     return `<section class="j-slot">
-      <div class="j-sh"><b>${s.n}</b><span>${sk ? kf(sk) + " kcal" : ""}</span><button class="j-plus" data-jadd="${dk}|${s.id}" aria-label="Ajouter un aliment : ${s.n}">${ic("plus")}</button></div>
-      ${items.map((x) => `<div class="j-it"><span class="j-e">${x.emo || "🍽️"}</span><div><b>${esc(x.n)}</b><small>${esc(x.q || "")} · ${r0(x.p)} g prot.</small></div><span class="j-k">${kf(x.k)}</span><button class="j-x" data-jdel="${dk}|${x.id}" aria-label="Retirer">${ic("close")}</button></div>`).join("")}
+      <div class="j-sh"><b>${s.n}</b><span><b>${kf(sk)}</b> / ${kf(Math.round((N.kcal * s.share) / 10) * 10)} kcal</span><button class="j-plus" data-jadd="${dk}|${s.id}" aria-label="Ajouter un aliment : ${s.n}">${ic("plus")}</button></div>
+      ${items.map((x) => `<div class="j-it">${foodIc(x.emo)}<div><b>${esc(x.n)}</b><small>${x.q ? esc(x.q) + " · " : ""}${r0(x.p)} g prot.</small></div><span class="j-k">${kf(x.k)}</span><button class="j-x" data-jdel="${dk}|${x.id}" aria-label="Retirer">${ic("close")}</button></div>`).join("")}
       ${sug}
     </section>`;
   }).join("");
-  const w = store.meals.water[dk] || 0, glasses = Math.ceil((N.water * 1000) / 250);
+  const w = store.meals.water[dk] || 0;
   return `
-  <div class="j-nav"><button data-joff="-1" aria-label="Jour précédent">‹</button><b>${label[0].toUpperCase() + label.slice(1)}</b><button data-joff="1" ${jOff >= 0 ? "disabled" : ""} aria-label="Jour suivant">›</button></div>
-  <section class="card-p j-sum">
-    <div class="j-ring">${ringSVG([{ v: pct, col: over ? "#ff5a6e" : "var(--kcal)" }], 132, 12)}<div class="j-rc"><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
-    <p class="j-eq">${kf(T.k)} mangées sur ${kf(N.kcal)}${N.burned ? ` · ${kf(N.burned)} brûlées` : ""}</p>
-    <div class="j-macs">${bar(T.p, N.prot, "Protéines", "var(--prot)")}${bar(T.c, N.carb, "Glucides", "var(--carb)")}${bar(T.f, N.fat, "Lipides", "var(--fat)")}</div>
+  <div class="j-strip"><button class="js-nav" data-joff="-7" aria-label="Semaine précédente">${ic("back")}</button><div>${strip}</div><button class="js-nav" data-joff="7" ${end >= 0 ? "disabled" : ""} aria-label="Semaine suivante">${ic("chev")}</button></div>
+  <section class="pan j-sum">
+    <div class="j-dial">${dial(T.k / N.kcal, over ? "var(--danger)" : "var(--kcal)", { n: 72, size: 260, len: 14, sw: 2.2 })}
+      <div><small>${label[0].toUpperCase() + label.slice(1)}</small><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
+    ${spec([[kf(T.k), "Mangées"], [kf(N.kcal), "Objectif"], N.burned ? [kf(N.burned), "Brûlées"] : null])}
+    <div class="macs">${mac(T.p, N.prot, "Protéines", "var(--prot)")}${mac(T.c, N.carb, "Glucides", "var(--carb)")}${mac(T.f, N.fat, "Lipides", "var(--fat)")}</div>
   </section>
-  <section class="card-p j-slots">${slots}</section>
-  <section class="card-p"><div class="cp-h"><h3>Eau</h3><b class="big-p">${nb(Math.round(w * 0.25 * 100) / 100)} / ${nb(N.water)} L</b></div>
-    <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button class="glass ${i < w ? "on" : ""}" data-w="${i + 1}" data-wdk="${dk}" aria-label="${i + 1} verre${i ? "s" : ""}">${ic("drop")}</button>`).join("")}</div></section>
+  <section class="pan j-water"><div class="jw-h">${ic("drop")}<b>Eau</b><span><b>${round1(w * 0.25)}</b> / ${nb(N.water)} L</span>
+    <button data-w="${w || 1}" data-wdk="${dk}" ${w ? "" : "disabled"} aria-label="Retirer un verre">${ic("minus")}</button><button data-w="${w + 1}" data-wdk="${dk}" aria-label="Ajouter un verre">${ic("plus")}</button></div>${meter((w * 0.25) / N.water, "var(--water)")}</section>
+  <div class="sec-h"><h3>Repas</h3></div>
+  <section class="pan j-slots">${slots}</section>
   <p class="hint disc">Valeurs indicatives. Produits : Open Food Facts.</p>`;
-}
-
-/* anneaux (réutilisés par le tableau de bord) */
-function ringSVG(rings, size = 120, sw = 12) {
-  const c = size / 2;
-  return `<svg class="rings" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${rings.map((r, i) => {
-    const rad = c - sw / 2 - i * (sw + 4), L = 2 * Math.PI * rad, v = Math.max(0, Math.min(1, r.v || 0));
-    return `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${r.col}" stroke-opacity=".18" stroke-width="${sw}"/>
-      <circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${r.col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - v)}" transform="rotate(-90 ${c} ${c})"/>`;
-  }).join("")}</svg>`;
 }
 
 /* ================= panneau « Ajouter un aliment » ================= */
@@ -95,7 +92,7 @@ function localSearch(q) {
   const t = Savoir.N(q).trim(); if (t.length < 2) return [];
   const words = t.split(" ");
   const ok = (name) => { const n = Savoir.N(name); return words.every((w) => n.includes(" " + w) || n.includes(w)); };
-  const foods = Object.entries(FOODS).filter(([, f]) => ok(f.n)).slice(0, 8).map(([id, f]) => ({ type: "food", id, n: f.n, k100: f.k, p100: f.p, c100: f.c, f100: f.f, unit: f.u, emo: "🥄" }));
+  const foods = Object.entries(FOODS).filter(([, f]) => ok(f.n)).slice(0, 8).map(([id, f]) => ({ type: "food", id, n: f.n, k100: f.k, p100: f.p, c100: f.c, f100: f.f, unit: f.u, emo: "" }));
   const recs = RECIPES.filter((r) => ok(r.n)).slice(0, 5).map((r) => { const m = macros(ingOf(r)); return { type: "recipe", id: r.id, n: r.n, emo: r.emo, portion: m }; });
   return foods.concat(recs);
 }
@@ -110,7 +107,7 @@ async function offSearch(q) {
         const nu = p.nutriments || {}, k = nu["energy-kcal_100g"] ?? (nu.energy_100g ? nu.energy_100g / 4.184 : null);
         const name = (p.product_name_fr || p.product_name || "").trim();
         if (!name || k == null) return null;
-        return { type: "off", id: p.code, n: name + (p.brands ? ` · ${p.brands.split(",")[0]}` : ""), k100: +k, p100: +(nu.proteins_100g || 0), c100: +(nu.carbohydrates_100g || 0), f100: +(nu.fat_100g || 0), serving: +p.serving_quantity || null, emo: "🛒" };
+        return { type: "off", id: p.code, n: name + (p.brands ? ` · ${p.brands.split(",")[0]}` : ""), k100: +k, p100: +(nu.proteins_100g || 0), c100: +(nu.carbohydrates_100g || 0), f100: +(nu.fat_100g || 0), serving: +p.serving_quantity || null, emo: "" };
       }).filter(Boolean);
     } catch (e) { await new Promise((ok) => setTimeout(ok, 700)); }
   }
@@ -118,12 +115,12 @@ async function offSearch(q) {
 }
 function foodRow(x, i, list) {
   const kcal = x.type === "recipe" ? `${kf(x.portion.k)} kcal / portion` : x.type === "recent" ? `${kf(x.k)} kcal · ${esc(x.q || "")}` : `${kf(x.k100)} kcal / 100 g`;
-  return `<button class="fd-row" data-fd="${list}|${i}"><span>${x.emo || "🍽️"}</span><div><b>${esc(x.n)}</b><small>${kcal}</small></div><i>＋</i></button>`;
+  return `<button class="fd-row" data-fd="${list}|${i}">${foodIc(x.emo)}<div><b>${esc(x.n)}</b><small>${kcal}</small></div><i>${ic("plus")}</i></button>`;
 }
 let fdLists = {};
 function renderFood() {
   const el = $("#fd-body"); if (!el) return;
-  $("#fd-slots").innerHTML = slotsOf().map((s) => `<button class="chip sm ${fd.slot === s.id ? "on" : ""}" data-fslot="${s.id}">${s.emo} ${s.n}</button>`).join("");
+  $("#fd-slots").innerHTML = slotsOf().map((s) => `<button class="chip sm ${fd.slot === s.id ? "on" : ""}" data-fslot="${s.id}">${s.n}</button>`).join("");
   if (fd.pick) return renderPick();
   const q = fd.q.trim();
   fdLists = { r: q ? [] : recentFoods().map((x) => ({ ...x, type: "recent" })), l: localSearch(q), o: fd.off || [] };
@@ -138,7 +135,7 @@ function renderFood() {
     else if (!fd.off.length) h += `<p class="hint">${q.length < 3 ? "Tape au moins 3 lettres." : "Aucun produit trouvé."}</p>`;
     else h += fdLists.o.map((x, i) => foodRow(x, i, "o")).join("");
   }
-  h += `<button class="j-add quick" data-fquick="1">⚡ Ajout rapide (calories seulement)</button>`;
+  h += `<button class="j-add quick" data-fquick="1">Ajout rapide (calories seulement)</button>`;
   el.innerHTML = h;
 }
 function renderPick() {
@@ -146,34 +143,34 @@ function renderPick() {
   if (x.type === "quick") {
     el.innerHTML = `<p class="label">Ajout rapide</p>
       <div class="fd-form"><label>Nom<input id="fq-n" placeholder="ex. Repas au resto" maxlength="40"></label><label>Calories<input id="fq-k" type="number" inputmode="numeric" placeholder="kcal"></label><label>Protéines (g)<input id="fq-p" type="number" inputmode="decimal" placeholder="facultatif"></label></div>
-      <div class="x-actions"><button class="btn-small ghost" data-fback="1">‹ Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
+      <div class="x-actions"><button class="btn-small ghost" data-fback="1">Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
     return;
   }
   if (x.type === "recipe" || x.type === "recent") {
     const base = x.type === "recipe" ? x.portion : x;
     const f = fd.mult || 1;
-    el.innerHTML = `<div class="fd-pick"><span class="r-emo">${x.emo || "🍽️"}</span><b>${esc(x.n)}</b>
+    el.innerHTML = `<div class="fd-pick">${foodIc(x.emo)}<b>${esc(x.n)}</b>
       <p class="muted">${x.type === "recipe" ? "1 portion standard" : esc(x.q || "")}</p>
       <div class="chips wrap">${[0.5, 1, 1.5, 2].map((m) => `<button class="chip sm ${f === m ? "on" : ""}" data-mult="${m}">× ${String(m).replace(".", ",")}</button>`).join("")}</div>
       <div class="fd-k"><b>${kf(base.k * f)}</b> kcal · ${r0(base.p * f)} g prot. · ${r0(base.c * f)} g gluc. · ${r0(base.f * f)} g lip.</div></div>
-      <div class="x-actions"><button class="btn-small ghost" data-fback="1">‹ Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
+      <div class="x-actions"><button class="btn-small ghost" data-fback="1">Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
     return;
   }
   const g = fd.grams || (x.unit ? x.unit.w : x.serving || 100);
   fd.grams = g;
   const k = (x.k100 * g) / 100;
   const quick = [x.unit && [x.unit.w, `1 ${x.unit.s}`], x.serving && [x.serving, `1 portion (${r0(x.serving)} g)`], [50, "50 g"], [100, "100 g"], [150, "150 g"], [200, "200 g"]].filter(Boolean);
-  el.innerHTML = `<div class="fd-pick"><span class="r-emo">${x.emo}</span><b>${esc(x.n)}</b><p class="muted">${kf(x.k100)} kcal pour 100 g</p>
+  el.innerHTML = `<div class="fd-pick">${foodIc(x.emo)}<b>${esc(x.n)}</b><p class="muted">${kf(x.k100)} kcal pour 100 g</p>
     <div class="fd-g"><input id="fd-grams" type="number" inputmode="decimal" value="${r0(g)}"><span>g</span></div>
     <div class="chips wrap">${quick.map(([w, l]) => `<button class="chip sm ${r0(w) === r0(g) ? "on" : ""}" data-grams="${w}">${l}</button>`).join("")}</div>
     <div class="fd-k"><b>${kf(k)}</b> kcal · ${r0((x.p100 * g) / 100)} g prot. · ${r0((x.c100 * g) / 100)} g gluc. · ${r0((x.f100 * g) / 100)} g lip.</div></div>
-    <div class="x-actions"><button class="btn-small ghost" data-fback="1">‹ Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
+    <div class="x-actions"><button class="btn-small ghost" data-fback="1">Retour</button><button class="btn-small" id="fd-ok">Ajouter</button></div>`;
 }
 function foodConfirm() {
   const x = fd.pick; let item;
   if (x.type === "quick") {
     const k = +$("#fq-k").value; if (!(k > 0 && k < 5000)) return $("#fq-k").focus();
-    item = { n: $("#fq-n").value.trim() || "Ajout rapide", emo: "⚡", q: "", k, p: +$("#fq-p").value || 0, c: 0, f: 0, src: "quick" };
+    item = { n: $("#fq-n").value.trim() || "Ajout rapide", emo: "", q: "", k, p: +$("#fq-p").value || 0, c: 0, f: 0, src: "quick" };
   } else if (x.type === "recipe" || x.type === "recent") {
     const b = x.type === "recipe" ? x.portion : x, f = fd.mult || 1;
     item = { n: x.n, emo: x.emo, q: x.type === "recipe" ? (f === 1 ? "1 portion" : `${String(f).replace(".", ",")} portion${f > 1 ? "s" : ""}`) : f === 1 ? x.q : `${x.q} × ${String(f).replace(".", ",")}`, k: b.k * f, p: b.p * f, c: b.c * f, f: b.f * f, src: x.type === "recipe" ? "recipe" : x.src };
@@ -184,7 +181,7 @@ function foodConfirm() {
   jAdd(fd.dk, { slot: fd.slot, ...item });
   closeSheets();
   refreshFoodViews();
-  toastMsg(`${item.emo || "✓"} ${item.n} ajouté (${kf(item.k)} kcal)`);
+  toastMsg(`${item.n} ajouté (${kf(item.k)} kcal)`);
 }
 function toastMsg(t) {
   let el = $("#toast");
@@ -216,8 +213,9 @@ document.addEventListener("click", (e) => {
   }
   // partout ailleurs (journal, tableau de bord)
   const add = t.closest("[data-jadd]"); if (add) { const [dk, slot] = add.dataset.jadd.split("|"); return openFood(dk === "now" ? dayKey() : dk, slot || null); }
-  const eat = t.closest("[data-eat]"); if (eat) { const [dk, slot] = eat.dataset.eat.split("|"); jEatMenu(dk, slot); toastMsg("✓ Ajouté à ton journal"); return refreshFoodViews(); }
+  const eat = t.closest("[data-eat]"); if (eat) { const [dk, slot] = eat.dataset.eat.split("|"); jEatMenu(dk, slot); toastMsg("Ajouté à ton journal"); return refreshFoodViews(); }
   const del = t.closest("[data-jdel]"); if (del) { const [dk, id] = del.dataset.jdel.split("|"); jRemove(dk, id); return refreshFoodViews(); }
+  const js = t.closest("[data-jset]"); if (js) { jOff = Math.min(0, +js.dataset.jset); return refreshFoodViews(); }
   const off = t.closest("[data-joff]"); if (off) { jOff = Math.min(0, jOff + +off.dataset.joff); return refreshFoodViews(); }
 });
 function refreshFoodViews() {

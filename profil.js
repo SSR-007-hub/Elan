@@ -34,11 +34,11 @@ function badges() {
   const H = store.history, n = H.length, mins = H.reduce((a, h) => a + (h.minutes || 0), 0), { best } = streaks();
   const zones = new Set(H.map((h) => h.focus));
   const L = [
-    ["🌱", "Première séance", n >= 1], ["🔟", "10 séances", n >= 10], ["🏅", "25 séances", n >= 25], ["🏆", "50 séances", n >= 50], ["👑", "100 séances", n >= 100],
-    ["🔥", "3 jours d'affilée", best >= 3], ["⚡", "7 jours d'affilée", best >= 7], ["⏱️", "5 heures d'effort", mins >= 300], ["🕰️", "20 heures d'effort", mins >= 1200],
-    ["🧭", "Toutes les zones", zones.size >= 6], ["📅", "Objectif de la semaine", weeksBack(52).some(([a, b]) => H.filter((h) => dOf(h) >= a && dOf(h) < b).length >= weekGoal())],
-    ["🏃", "Premier run", H.some((h) => h.run)], ["🛣️", "Un run de 10 km", H.some((h) => h.run && h.run.km >= 10)], ["🌍", "100 km courus", H.reduce((a, h) => a + (h.run ? h.run.km : 0), 0) >= 100],
-    ["🎓", "Programme terminé", !!(store.program && store.program.done >= store.program.sessions.length)],
+    ["bolt", "Première séance", n >= 1], ["dumbbell", "10 séances", n >= 10], ["medal", "25 séances", n >= 25], ["trophy", "50 séances", n >= 50], ["crown", "100 séances", n >= 100],
+    ["flame", "3 jours d'affilée", best >= 3], ["flame", "7 jours d'affilée", best >= 7], ["clock", "5 heures d'effort", mins >= 300], ["clock", "20 heures d'effort", mins >= 1200],
+    ["compass", "Toutes les zones", zones.size >= 6], ["calendar", "Objectif de la semaine", weeksBack(52).some(([a, b]) => H.filter((h) => dOf(h) >= a && dOf(h) < b).length >= weekGoal())],
+    ["run", "Premier run", H.some((h) => h.run)], ["road", "Un run de 10 km", H.some((h) => h.run && h.run.km >= 10)], ["globe", "100 km courus", H.reduce((a, h) => a + (h.run ? h.run.km : 0), 0) >= 100],
+    ["cap", "Programme terminé", !!(store.program && store.program.done >= store.program.sessions.length)],
   ];
   return L;
 }
@@ -56,27 +56,20 @@ function activityHTML() {
   const H = store.history;
   const mins = H.reduce((a, h) => a + (h.minutes || 0), 0), { cur, best, days } = streaks();
   const ws = weekStart(), thisWeek = H.filter((h) => dOf(h) >= ws).length, goal = weekGoal();
-  const pct = Math.min(1, thisWeek / goal), R = 34, C = 2 * Math.PI * R, left = goal - thisWeek;
-  let html = `<section class="pg-week">
-    <svg viewBox="0 0 84 84" class="ring"><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
-    <div class="ring-t"><b>${thisWeek}/${goal}</b></div>
-    <div class="pg-wtxt"><b>${left <= 0 ? "Objectif atteint 🎉" : `Encore ${left} séance${left > 1 ? "s" : ""}`}</b>
-      <span>cette semaine</span></div>
-  </section>
-  <section class="card-p kpis">
-    <div class="stat"><b>${H.length}</b><span>séance${H.length > 1 ? "s" : ""}</span></div>
-    <div class="stat"><b>${mins >= 120 ? fmt1(mins / 60) + " h" : mins + " min"}</b><span>d'effort</span></div>
-    <div class="stat"><b>${cur} j</b><span>d'affilée · record ${best}</span></div>
-  </section>`;
-  if (!H.length) return html + `<div class="card-p empty">Tes graphiques apparaîtront ici dès ta première séance.<br><br><button class="btn-small" data-go="view-home">Aller à ma séance</button></div>`;
+  const pct = Math.min(1, thisWeek / goal), left = goal - thisWeek;
+  let html = `<section class="pan pg-now"><span class="t-dial">${dial(pct, "var(--hi)", { n: 60, size: 180, len: 12, sw: 2.2 })}<b>${thisWeek}<em>/${goal}</em></b></span>
+    <div><small>Cette semaine</small><h2>${left <= 0 ? "Objectif atteint" : `Encore ${left} séance${left > 1 ? "s" : ""}`}</h2></div>
+    ${spec([[H.length, "Séances"], [mins >= 120 ? `${fmt1(mins / 60)}<em>h</em>` : `${mins}<em>min</em>`, "Effort total"], [`${cur}<em>j</em>`, "Série"], [`${best}<em>j</em>`, "Record"]])}</section>`;
+  if (!H.length) return html + `<div class="pan empty"><p>Tes graphiques apparaîtront ici dès ta première séance.</p><button class="btn-small" data-go="view-home">Voir ma séance</button></div>`;
 
   // minutes par semaine
   const W = weeksBack(progRange).map(([a, b]) => ({ a, m: H.filter((h) => dOf(h) >= a && dOf(h) < b).reduce((s, h) => s + (h.minutes || 0), 0), n: H.filter((h) => dOf(h) >= a && dOf(h) < b).length }));
   const mx = Math.max(10, ...W.map((w) => w.m));
-  html += `<section class="card-p"><div class="cp-h"><h3>Minutes par semaine</h3>
-    <div class="chips"><button class="chip sm ${progRange === 8 ? "on" : ""}" data-r="8">8 sem.</button><button class="chip sm ${progRange === 26 ? "on" : ""}" data-r="26">6 mois</button></div></div>
-    <div class="bars ${progRange > 8 ? "thin" : ""}">${W.map((w, i) => `<div class="bar-c" title="${w.n} séance(s)"><span class="bv">${w.m && progRange === 8 ? w.m : ""}</span><div class="bar ${i === W.length - 1 ? "now" : ""}" style="height:${(w.m / mx) * 100}%"></div>
-      <span class="bl">${progRange === 8 || i % 4 === 0 ? w.a.getDate() + "/" + (w.a.getMonth() + 1) : ""}</span></div>`).join("")}</div></section>`;
+  const avg = Math.round(W.reduce((x, w) => x + w.m, 0) / W.length);
+  html += `<div class="sec-h"><h3>Volume</h3><div class="sw sm"><button class="${progRange === 8 ? "on" : ""}" data-r="8">8 sem.</button><button class="${progRange === 26 ? "on" : ""}" data-r="26">6 mois</button></div></div>
+  <section class="pan chart"><p class="ch-t"><b>${W[W.length - 1].m}<em>min</em></b> cette semaine · moyenne ${avg} min</p>
+    <div class="bars ${progRange > 8 ? "thin" : ""}">${W.map((w, i) => `<div class="bar-c" title="${w.n} séance(s)"><span class="bv">${w.m && progRange === 8 ? w.m : ""}</span><div class="bar ${i === W.length - 1 ? "now" : ""}" style="height:${(w.m / mx) * 100}%"></div></div>`).join("")}</div>
+    <div class="ch-x">${W.map((w, i) => `<span>${progRange === 8 || i % 5 === 0 ? w.a.getDate() + "/" + (w.a.getMonth() + 1) : ""}</span>`).join("")}</div></section>`;
 
   // calendrier des 12 dernières semaines
   const start = new Date(ws); start.setDate(start.getDate() - 7 * 11);
@@ -87,40 +80,38 @@ function activityHTML() {
     const k = dayN(d), n = H.filter((h) => dayN(dOf(h)) === k).length;
     cells += `<span class="cal-d ${n ? "on" : ""} ${n > 1 ? "x2" : ""} ${k === t0 ? "today" : ""} ${k > t0 ? "fut" : ""}" title="${d.toLocaleDateString("fr-FR")}"></span>`;
   }
-  let more = `<section class="card-p"><h3>12 dernières semaines</h3><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div></section>`;
+  html += `<div class="sec-h"><h3>Régularité</h3><span>12 semaines</span></div><section class="pan"><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div></section>`;
 
   // exercices les plus faits
   const cnt = {};
   H.forEach((h) => (h.ids || []).forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; }));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ e: byId(id), n })).filter((x) => x.e);
-  if (top.length) more += `<section class="card-p"><h3>Exercices favoris</h3><ol class="fav">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span><b>${x.n}×</b></li>`).join("")}</ol></section>`;
+  const fav = top.length ? `<div class="sec-h"><h3>Les plus travaillés</h3></div><section class="pan"><ol class="fav">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span>${meter(x.n / top[0].n, "var(--hi)")}<b>${x.n}</b></li>`).join("")}</ol></section>` : "";
 
-  html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, histAll ? 300 : 4).map((h) => {
-    if (h.run) return `<li class="h-run" data-run="${h.run.id}"><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>Run · ${km1(h.run.km)} km · ${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n}</b>
-      <span class="meta">${dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(h.run.secs)} · ${minSec(paceOf(h.run))} /km</span></div></li>`;
-    const f = focusOf(h.focus), d = dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-    return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${f.name}</b>
-      <span class="meta">${d} · ${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div><span class="meta">${FEELS[h.feel]?.label || ""}</span></li>`;
-  }).join("")}</ul>${H.length > 4 && !histAll ? `<button class="btn-ghost more" data-hist>Voir les ${H.length} séances</button>` : ""}`;
-  return html + `<details class="pg-more"><summary>Plus de détails ${ic("chev", "fold-c")}</summary>${more}</details>`;
+  html += `<div class="sec-h"><h3>Historique</h3>${H.length > 4 ? `<button class="link" data-hist>${histAll ? "Réduire" : "Tout voir"}</button>` : ""}</div><ul class="pan history">${H.slice().reverse().slice(0, histAll ? 300 : 4).map((h) => {
+    const d = dOf(h), date = `<span class="h-d"><b>${d.getDate()}</b><small>${d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</small></span>`;
+    if (h.run) return `<li class="h-run" data-run="${h.run.id}">${date}<div class="h-main"><b>${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n} · ${km1(h.run.km)} km</b><span class="meta">${durTxt(h.run.secs)} · ${minSec(paceOf(h.run))} /km</span></div>${feelIc(h.feel)}</li>`;
+    return `<li>${date}<div class="h-main"><b>${focusOf(h.focus).name}</b><span class="meta">${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div>${feelIc(h.feel)}</li>`;
+  }).join("")}</ul>`;
+  return html + fav;
 }
 /* Niveau : comment se passent les séances (les runs n'ont pas de niveau) */
 function feelHTML() {
   const S = store.history.filter((h) => !h.run), last = S.slice(-12); if (!S.length) return "";
   const feels = Object.keys(FEELS).map((k) => ({ k, n: S.filter((h) => h.feel === k).length }));
   return `<section class="card-p"><h3>Ton ressenti</h3>
-    <div class="lvl-line">${last.map((h) => `<div class="lp" title="${LEVELS[h.level - 1]}"><div style="height:${h.level * 20}%"></div><span>${FEELS[h.feel]?.emoji || "✅"}</span></div>`).join("")}</div>
+    <div class="lvl-line">${last.map((h) => `<div class="lp" title="${LEVELS[h.level - 1]}"><div style="height:${h.level * 20}%"></div>${feelIc(h.feel)}</div>`).join("")}</div>
     <p class="hint">Tes ${last.length} dernières séances. Plus la barre est haute, plus le niveau était élevé.</p>
-    <div class="feels">${feels.map((f) => `<div><span>${FEELS[f.k].emoji}</span><b>${f.n}</b><small>${FEELS[f.k].label}</small></div>`).join("")}</div></section>`;
+    <div class="feels">${feels.map((f) => `<div>${feelIc(f.k)}<b>${f.n}</b><small>${FEELS[f.k].label}</small></div>`).join("")}</div></section>`;
 }
 function badgesHTML() {
   const B = badges(), got = B.filter((b) => b[2]).length;
   return `<section class="card-p"><div class="cp-h"><h3>Badges</h3><span class="muted">${got}/${B.length}</span></div>
-    <div class="badges">${B.map(([e, t, ok]) => `<div class="badge ${ok ? "ok" : ""}"><span>${ok ? e : "🔒"}</span><small>${t}</small></div>`).join("")}</div></section>`;
+    <div class="badges">${B.map(([e, t, ok]) => `<div class="badge ${ok ? "ok" : ""}"><span class="bd">${ic(ok ? e : "lock")}</span><small>${t}</small></div>`).join("")}</div></section>`;
 }
 function weightHTML() {
   const b = profileData().body;
-  if (!b.length) return `<section class="card-p"><h3>Poids</h3><p class="hint">Ajoute ton poids dans l'onglet Profil pour suivre son évolution ici.</p><button class="btn-small ghost" data-go="view-profile" data-pf="moi">Ajouter mon poids</button></section>`;
+  if (!b.length) return `<section class="card-p"><h3>Poids</h3><p class="hint">Ajoute une pesée pour suivre ton évolution ici.</p><button class="btn-small ghost" data-open="sheet-weight">Ajouter mon poids</button></section>`;
   const pts = b.slice(-20), lo = Math.min(...pts.map((x) => x.kg)) - 1, hi = Math.max(...pts.map((x) => x.kg)) + 1;
   const X = (i) => (pts.length === 1 ? 150 : 12 + (i * 276) / (pts.length - 1)), Y = (kg) => 90 - ((kg - lo) / (hi - lo)) * 76;
   const diff = pts[pts.length - 1].kg - pts[0].kg;
@@ -130,7 +121,7 @@ function weightHTML() {
 }
 $("#progress").onclick = (e) => {
   const r = e.target.closest("[data-r]"); if (r) { progRange = +r.dataset.r; renderProgress(); return; }
-  if (e.target.closest("[data-hist]")) { histAll = true; renderProgress(); return; }
+  if (e.target.closest("[data-hist]")) { histAll = !histAll; renderProgress(); return; }
   const x = e.target.closest("[data-ex]"); if (x) openExercise(byId(x.dataset.ex));
 };
 
@@ -144,15 +135,15 @@ function renderProfile() {
   const since = new Date(p.since).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const lastW = p.body[p.body.length - 1];
   const imc = lastW && p.height ? lastW.kg / (p.height / 100) ** 2 : null;
-  const sexChips = [["f", "👩 Femme"], ["h", "👨 Homme"]].map(([k, n]) => `<button class="chip ${p.sex === k ? "on" : ""}" data-sx="${k}">${n}</button>`).join("");
+  const sexChips = [["f", "Femme"], ["h", "Homme"]].map(([k, n]) => `<button class="chip ${p.sex === k ? "on" : ""}" data-sx="${k}">${n}</button>`).join("");
   const pr = store.program, goal = weekGoal();
   el.innerHTML = `
-  <section class="pf-head">
+  <section class="pan pf-head">
     <div class="avatar">${name ? esc(name[0].toUpperCase()) : ic("user")}</div>
     <div><h2>${name ? esc(name) : "Ton profil"}</h2><p class="sub">Depuis ${since} · ${store.history.length} séance${store.history.length > 1 ? "s" : ""}</p></div>
   </section>
 
-  <div class="folds">${fold("moi", "user", "var(--accent)", "Moi", [p.age && p.age + " ans", p.height && p.height + " cm", lastW && fmt1(lastW.kg) + " kg"].filter(Boolean).join(" · ") || "À compléter", `
+  <div class="sec-h"><h3>Toi</h3></div><div class="pan folds">${fold("moi", "user", "var(--hi)", "Moi", [p.age && p.age + " ans", p.height && p.height + " cm", lastW && fmt1(lastW.kg) + " kg"].filter(Boolean).join(" · ") || "À compléter", `
     <label class="fld"><span>Prénom</span><input id="pf-name" value="${esc(name)}" placeholder="Ton prénom" maxlength="20" autocomplete="given-name"></label>
     <div class="fld"><span>Sexe · pour le calcul de tes besoins</span><div class="chips wrap">${sexChips}</div></div>
     <div class="fld2">
@@ -164,19 +155,20 @@ function renderProfile() {
     <p class="hint">Ces informations restent sur ton téléphone.</p>`)}
 
   ${fold("but", "target", "var(--prot)", "Mon objectif", `${goal} séance${goal > 1 ? "s" : ""} par semaine`, `
-    ${pr ? `<p><b>${GOALS[pr.goal].emoji} ${GOALS[pr.goal].label}</b><br><span class="muted">Programme de ${pr.weeks} semaines · ${pr.done}/${pr.sessions.length} séances</span></p>` : `<p class="muted">Pas encore de programme.</p>`}
+    ${pr ? `<p><b>${GOALS[pr.goal].label}</b><br><span class="muted">Programme de ${pr.weeks} semaines · ${pr.done}/${pr.sessions.length} séances</span></p>` : `<p class="muted">Pas encore de programme.</p>`}
     <button class="btn-small ghost" data-go="view-coach">${pr ? "Changer avec le coach" : "Créer mon programme"}</button>
     <p class="label">Séances par semaine</p>
     <div class="chips wrap" id="pf-goal">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="chip ${n === goal ? "on" : ""}" data-n="${n}">${n}</button>`).join("")}</div>
     ${pr ? `<p class="hint">Ton programme en prévoit ${pr.days}.</p>` : ""}`)}
 
+  </div><div class="sec-h"><h3>Entraînement</h3></div><div class="pan folds">
   ${fold("niv", "chart", "var(--carb)", "Mes niveaux", LEVELS[store.level - 1], `
-    <div id="pf-levels">${STYLES.map((s) => { const v = store.levels[s.id]; return `<div class="lv on"><span class="lv-n">${s.emoji} ${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`; }).join("")}</div>
+    <div id="pf-levels">${STYLES.map((s) => { const v = store.levels[s.id]; return `<div class="lv on"><span class="lv-n">${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`; }).join("")}</div>
     <p class="hint">Le coach les ajuste aussi selon ton ressenti après chaque séance.</p>`)}
 
   ${fold("sea", "dumbbell", "var(--kcal)", "Mes séances", `${store.duration} min`, `
     <p class="label">Style</p>
-    <div class="chips wrap" id="pf-style">${STYLES.map((s) => `<button class="chip ${store.styles.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.emoji} ${s.name}</button>`).join("")}</div>
+    <div class="chips wrap" id="pf-style">${STYLES.map((s) => `<button class="chip ${store.styles.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.name}</button>`).join("")}</div>
     <p class="label">Durée habituelle</p>
     <div class="chips wrap" id="pf-dur">${DURATIONS.map((d) => `<button class="chip ${d === store.duration ? "on" : ""}" data-d="${d}">${d} min</button>`).join("")}</div>
     <p class="label">Type de séance</p>
@@ -188,12 +180,13 @@ function renderProfile() {
   ${fold("coa", "chat", "var(--water)", "Mon coach", `${store.coach === "m" ? "Homme" : "Femme"} · ${TALKS[store.talk].label.toLowerCase()}`, `
     <div class="chips wrap coach-pick"></div>
     <p class="label">Le coach parle</p>
-    <div class="chips wrap" id="pf-talk">${Object.entries(TALKS).map(([k, t]) => `<button class="chip ${store.talk === k ? "on" : ""}" data-t="${k}">${t.icon} ${t.label}</button>`).join("")}</div>
+    <div class="chips wrap" id="pf-talk">${Object.entries(TALKS).map(([k, t]) => `<button class="chip ${store.talk === k ? "on" : ""}" data-t="${k}">${t.label}</button>`).join("")}</div>
     <p class="hint">Il parle par-dessus ta musique sans la couper. Sur iPhone, désactive le mode silencieux pour l'entendre.</p>`)}
 
   ${(p.avoid = p.avoid || []).length ? fold("evi", "minus", "var(--danger)", "Exercices évités", p.avoid.length, `<p class="hint">Le coach ne te les propose plus. Touche-en un pour le remettre.</p>
-    <div class="chips wrap" id="pf-avoid">${p.avoid.map((id) => byId(id)).filter(Boolean).map((e) => `<button class="chip sm" data-a="${e.id}">${esc(e.name)} ✕</button>`).join("")}</div>`) : ""}
+    <div class="chips wrap" id="pf-avoid">${p.avoid.map((id) => byId(id)).filter(Boolean).map((e) => `<button class="chip sm" data-a="${e.id}">${esc(e.name)} ×</button>`).join("")}</div>`) : ""}
 
+  </div><div class="sec-h"><h3>Application</h3></div><div class="pan folds">
   ${Sante.html()}
 
   ${extrasProfileHTML()}</div>`;

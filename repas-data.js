@@ -65,7 +65,7 @@ const FOODS = {
   sojasauce: { n: "Sauce soja", k: 60, p: 8, c: 5, f: 0, t: ["gluten", "soja"], cat: "epicerie", u: { w: 15, s: "c. à soupe", pl: "c. à soupe", nb: true } },
   choco: { n: "Chocolat noir 70 %", k: 550, p: 8, c: 35, f: 42, cat: "epicerie" },
 };
-const AISLES = { legumes: "🥦 Légumes", fruits: "🍎 Fruits", feculents: "🍚 Féculents", proteines: "🍗 Viande, poisson, œufs, tofu", laitiers: "🥛 Produits laitiers et boissons", epicerie: "🫙 Épicerie" };
+const AISLES = { legumes: "Légumes", fruits: "Fruits", feculents: "Féculents", proteines: "Viande, poisson, œufs, tofu", laitiers: "Produits laitiers et boissons", epicerie: "Épicerie" };
 
 /* m = moment : matin, repas, collation ; min = temps de préparation ; i = ingrédients en grammes ; e = étapes */
 const RECIPES = [

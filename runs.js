@@ -2,13 +2,13 @@
    Il compte donc dans l'objectif de la semaine, les calories, les points, et il adapte les séances suivantes. */
 
 const RUN_TYPES = {
-  footing: { n: "Footing", emo: "🏃" },
-  longue: { n: "Sortie longue", emo: "🛣️" },
-  fractionne: { n: "Fractionné", emo: "⚡", hard: true },
-  tempo: { n: "Tempo / seuil", emo: "🔥", hard: true },
-  cotes: { n: "Côtes", emo: "⛰️", hard: true },
-  trail: { n: "Trail", emo: "🌲" },
-  course: { n: "Compétition", emo: "🏅", hard: true },
+  footing: { n: "Footing", ic: "run" },
+  longue: { n: "Sortie longue", ic: "road" },
+  fractionne: { n: "Fractionné", ic: "bolt", hard: true },
+  tempo: { n: "Tempo / seuil", ic: "flame", hard: true },
+  cotes: { n: "Côtes", ic: "mountain", hard: true },
+  trail: { n: "Trail", ic: "tree" },
+  course: { n: "Compétition", ic: "medal", hard: true },
 };
 const RUN_GROUNDS = { route: "Route", chemin: "Chemin", piste: "Piste", tapis: "Tapis" };
 const LEG_FOCUS = ["jambes", "cardio", "full"], UPPER_FOCUS = ["haut", "abdos", "dos"];
@@ -52,7 +52,7 @@ function runWhen(h) {
 }
 function runCoachMsg() {
   const t = tiredRun(); if (!t) return "";
-  return `🏃 Tu as couru <b>${km1(t.run.km)} km</b> ${runWhen(t)} : ` + (today && UPPER_FOCUS.includes(today.focus) ? "je laisse tes jambes récupérer, ta séance vise le haut du corps ou le gainage."
+  return `Tu as couru <b>${km1(t.run.km)} km</b> ${runWhen(t)} : ` + (today && UPPER_FOCUS.includes(today.focus) ? "je laisse tes jambes récupérer, ta séance vise le haut du corps ou le gainage."
     : today && today.spec.light ? "je garde ta séance, mais à un niveau plus doux pour tes jambes." : "vas-y doucement sur les jambes.");
 }
 
@@ -68,14 +68,14 @@ function applyRunToProgram(h) {
     const i = find(["cardio"]);
     if (i >= 0) {
       move(i, pr.done); pr.sessions[pr.done].run = h.run.id; pr.done++;
-      out.push("✅ Ce run remplace ta séance cardio de la semaine : elle est validée.");
+      out.push("Ce run remplace ta séance cardio de la semaine : elle est validée.");
     }
   }
   // jambes fatiguées : le haut du corps passe devant
   if (tiredRun() === h && pr.done < pr.sessions.length && LEG_FOCUS.includes(pr.sessions[pr.done].focus)) {
     const i = find(UPPER_FOCUS);
-    if (i > 0) { move(i, pr.done); out.push(`🔀 J'ai avancé ta séance « ${focusOf(pr.sessions[pr.done].focus).name} » pour laisser tes jambes récupérer.`); }
-    else out.push(`🪶 Si tu t'entraînes dans les ${runIsHard(h) ? "48" : "20"} prochaines heures, ta séance sera plus douce pour tes jambes.`);
+    if (i > 0) { move(i, pr.done); out.push(`J'ai avancé ta séance « ${focusOf(pr.sessions[pr.done].focus).name} » pour laisser tes jambes récupérer.`); }
+    else out.push(`Si tu t'entraînes dans les ${runIsHard(h) ? "48" : "20"} prochaines heures, ta séance sera plus douce pour tes jambes.`);
   }
   return out;
 }
@@ -99,16 +99,15 @@ function runOverload(a, b) {
 }
 function runReview(a, b) {
   const w = sumRuns(runsIn(a, b)); if (!w.n) return "";
-  return `🏃 ${w.n} run${w.n > 1 ? "s" : ""}, ${km1(w.km)} km en ${durTxt(w.secs)} (${minSec(w.secs / w.km)} /km). ${runOverload(a, b)}`.trim();
+  return `${w.n} run${w.n > 1 ? "s" : ""}, ${km1(w.km)} km en ${durTxt(w.secs)} (${minSec(w.secs / w.km)} /km). ${runOverload(a, b)}`.trim();
 }
 
 /* ================= ÉCRAN « RUNS » ================= */
 function renderRuns() {
   const el = $("#runs"); if (!el) return;
   const R = allRuns().reverse();
-  const add = `<button class="btn-primary big run-new" data-run-new>${ic("plus")} Ajouter un run</button>`;
   if (!R.length) {
-    el.innerHTML = `${add}<section class="card-p run-empty"><span>🏃</span><b>Note ton premier run</b><p>Distance, durée, allure, ressenti, temps au km… Le coach en tient compte dans tes séances, tes calories et ton objectif de la semaine.</p></section>`;
+    el.innerHTML = `<section class="pan empty run-empty">${ic("run")}<b>Note ta première course</b><p>Distance, durée, allure, ressenti, temps au km… Le coach en tient compte dans tes séances, tes calories et ton objectif de la semaine.</p><button class="btn-primary" data-run-new>${ic("plus")} Ajouter une course</button></section>`;
     return;
   }
   const W = weeksBack(8).map(([a, b]) => ({ a, ...sumRuns(runsIn(a, b)) })), w = W[7], mx = Math.max(1, ...W.map((x) => x.km));
@@ -120,24 +119,23 @@ function renderRuns() {
     ["5 km", near(4.95, 5.5), time(5)], ["10 km", near(9.9, 10.9), time(10)], ["Semi-marathon", near(21, 22.5), time(21.0975)], ["Marathon", near(42, 44), time(42.195)]].filter((x) => x[1]);
   const inWeek = store.history.filter((h) => new Date(h.date) >= weekStart()).length;
   const todayK = R.filter((h) => dayKey(new Date(h.date)) === dayKey()).reduce((a, h) => a + (h.kcal || 0), 0);
-  const fx = [`🎯 Tes runs comptent dans ton objectif : <b>${inWeek}/${weekGoal()}</b> cette semaine.`];
-  if (todayK) fx.push(`🍽️ ${nf(todayK)} kcal brûlées en courant aujourd'hui : ton objectif du jour en tient compte, <b>${nf(needs().kcal)} kcal</b>.`);
+  const fx = [`Tes runs comptent dans ton objectif : <b>${inWeek}/${weekGoal()}</b> cette semaine.`];
+  if (todayK) fx.push(`${nf(todayK)} kcal brûlées en courant aujourd'hui : ton objectif du jour en tient compte, <b>${nf(needs().kcal)} kcal</b>.`);
   if (tiredRun()) { today = makeToday(); fx.push(runCoachMsg()); } // séance recalculée avec ce run
-  if (formeEasy()) fx.push("🔋 Ta forme est basse aujourd'hui : préfère un footing tranquille ou du repos à une séance dure.");
+  if (formeEasy()) fx.push("Ta forme est basse aujourd'hui : préfère un footing tranquille ou du repos à une séance dure.");
   const over = runOverload(weekStart(), new Date(Date.now() + 1000));
-  if (over) fx.push("⚠️ " + over);
-  el.innerHTML = `${add}
-  <section class="card-p"><h3>Cette semaine</h3>
-    <div class="run-kpi"><div><b>${km1(w.km)}</b><span>km</span></div><div><b>${w.n}</b><span>run${w.n > 1 ? "s" : ""}</span></div><div><b>${durTxt(w.secs)}</b><span>de course</span></div><div><b>${w.n ? minSec(w.secs / w.km) : "—"}</b><span>min/km</span></div></div>
-    <div class="bars run-bars">${W.map((x, i) => `<div class="bar-c"><span class="bv">${x.km ? f1(x.km) : ""}</span><div class="bar ${i === 7 ? "now" : ""}" style="height:${(x.km / mx) * 100}%"></div><span class="bl">${x.a.getDate()}/${x.a.getMonth() + 1}</span></div>`).join("")}</div>
-    <p class="hint">Kilomètres par semaine · ${km1(tot.km)} km au total en ${tot.n} run${tot.n > 1 ? "s" : ""}</p></section>
-  <section class="card-p run-fx"><h3>Dans ton programme</h3>${fx.map((x) => `<p>${x}</p>`).join("")}</section>
-  <section class="card-p"><h3>Tes records</h3><div class="run-recs">${recs.map(([n, h, f]) => `<button data-run="${h.run.id}"><small>${n}</small><b>${f(h)}</b><small>${new Date(h.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small></button>`).join("")}</div></section>
-  <h3 class="section-title">Tous mes runs</h3><div class="run-list">${R.map(runRow).join("")}</div>`;
+  if (over) fx.push("" + over);
+  el.innerHTML = `<section class="pan chart"><p class="ch-t"><b>${km1(w.km)}<em>km</em></b> cette semaine</p>
+    <div class="bars run-bars">${W.map((x, i) => `<div class="bar-c"><span class="bv">${x.km ? f1(x.km) : ""}</span><div class="bar ${i === 7 ? "now" : ""}" style="height:${(x.km / mx) * 100}%"></div></div>`).join("")}</div>
+    <div class="ch-x">${W.map((x) => `<span>${x.a.getDate()}/${x.a.getMonth() + 1}</span>`).join("")}</div>
+    ${spec([[w.n, w.n > 1 ? "Courses" : "Course"], [w.n ? durTxt(w.secs) : "—", "Temps"], [w.n ? minSec(w.secs / w.km) : "—", "min/km"], [km1(tot.km), "km au total"]])}</section>
+  <div class="note still run-fx">${ic("target")}<span>${fx.join("<br>")}</span></div>
+  <div class="sec-h"><h3>Records</h3></div><section class="pan recs">${recs.map(([n, h, f]) => `<button data-run="${h.run.id}"><span>${n}<small>${new Date(h.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small></span><b>${f(h)}</b></button>`).join("")}</section>
+  <div class="sec-h"><h3>Toutes mes courses</h3><span>${tot.n}</span></div><div class="pan run-list">${R.map(runRow).join("")}</div>`;
 }
 function runRow(h) {
   const r = h.run, T = RUN_TYPES[r.type] || RUN_TYPES.footing;
-  return `<button class="run-row" data-run="${r.id}"><span class="run-emo">${T.emo}</span><div><b>${km1(r.km)} km · ${T.n}</b><small>${new Date(h.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(r.secs)}${r.place ? " · " + esc(r.place) : ""}</small></div><span class="run-pace"><b>${minSec(paceOf(r))}</b><small>/km</small></span></button>`;
+  return `<button class="run-row" data-run="${r.id}"><span class="fi">${ic(T.ic)}</span><div><b>${km1(r.km)} km · ${T.n}</b><small>${new Date(h.date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(r.secs)}${r.place ? " · " + esc(r.place) : ""}</small></div><span class="run-pace"><b>${minSec(paceOf(r))}</b><small>/km</small></span></button>`;
 }
 
 /* ================= DÉTAIL D'UN RUN ================= */
@@ -147,10 +145,10 @@ function openRun(id) {
   const r = h.run, T = RUN_TYPES[r.type] || RUN_TYPES.footing, d = new Date(h.date), F = FEELS[h.feel];
   const cell = (n, v) => (v ? `<div><small>${n}</small><b>${v}</b></div>` : "");
   const sp = (r.splits || []).map((s, i) => ({ s, i })).filter((x) => x.s), worst = Math.max(...sp.map((x) => x.s)), best = Math.min(...sp.map((x) => x.s));
-  $("#run-title").textContent = `${T.emo} ${T.n}`;
+  $("#run-title").textContent = `${T.n}`;
   $("#run-body").innerHTML = `<p class="sub">${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${r.place ? " · " + esc(r.place) : ""}</p>
     <div class="run-big"><b>${km1(r.km)}<small> km</small></b><span>${durTxt(r.secs)} · ${minSec(paceOf(r))} /km</span></div>
-    <div class="run-grid">${cell("Vitesse", f1((r.km / r.secs) * 3600) + " km/h")}${cell("Calories", nf(h.kcal || 0) + " kcal")}${cell("Ressenti", F && F.emoji + " " + F.label)}${cell("Terrain", RUN_GROUNDS[r.ground])}${cell("Dénivelé", r.elev && "+" + r.elev + " m")}${cell("Cœur moyen", r.hr && r.hr + " bpm")}${cell("Cœur max", r.hrMax && r.hrMax + " bpm")}${cell("Cadence", r.cad && r.cad + " pas/min")}</div>
+    <div class="run-grid">${cell("Vitesse", f1((r.km / r.secs) * 3600) + " km/h")}${cell("Calories", nf(h.kcal || 0) + " kcal")}${cell("Ressenti", F && F.label)}${cell("Terrain", RUN_GROUNDS[r.ground])}${cell("Dénivelé", r.elev && "+" + r.elev + " m")}${cell("Cœur moyen", r.hr && r.hr + " bpm")}${cell("Cœur max", r.hrMax && r.hrMax + " bpm")}${cell("Cadence", r.cad && r.cad + " pas/min")}</div>
     ${r.reps ? `<p class="label">Répétitions</p><p class="run-reps"><b>${r.reps.n} × ${r.reps.m} m</b>${r.reps.t ? ` en ${minSec(r.reps.t)} (${minSec(r.reps.t / (r.reps.m / 1000))} /km)` : ""}${r.reps.rest ? ` · récup ${minSec(r.reps.rest)}` : ""}</p>` : ""}
     ${sp.length ? `<p class="label">Temps au km</p><div class="run-splits">${sp.map((x) => `<div class="${x.s === best ? "best" : ""}"><span>${x.i + 1}</span><i><em style="width:${Math.round((x.s / worst) * 100)}%"></em></i><b>${minSec(x.s)}</b></div>`).join("")}</div>` : ""}
     ${r.note ? `<p class="label">Notes</p><p class="run-note">${esc(r.note)}</p>` : ""}
@@ -179,12 +177,12 @@ function renderRunForm() {
   const chips = (k, L) => `<div class="chips wrap">${L.map(([v, n]) => `<button class="chip sm ${rn[k] === v ? "on" : ""}" data-rk="${k}" data-rv="${v}">${n}</button>`).join("")}</div>`;
   const s = $("#sheet-run"), y = s.scrollTop;
   $("#run-body").innerHTML = `<div class="run-form">
-    <p class="label">Type de run</p>${chips("type", Object.entries(RUN_TYPES).map(([k, v]) => [k, v.emo + " " + v.n]))}
+    <p class="label">Type de run</p>${chips("type", Object.entries(RUN_TYPES).map(([k, v]) => [k, v.n]))}
     <div class="rf2"><label>Jour<input type="date" data-rf="d" max="${dayKey()}" value="${rn.d}"></label><label>Heure de départ<input type="time" data-rf="t" value="${rn.t}"></label></div>
     ${inp("km", "Distance (km)", "5,2", "decimal")}
     <p class="label">Durée</p><div class="rf3">${inp("hh", "Heures", "0")}${inp("mm", "Minutes", "30")}${inp("ss", "Secondes", "00")}</div>
     <div class="run-live" id="run-live"></div>
-    <p class="label">Ressenti</p>${chips("feel", Object.entries(FEELS).map(([k, v]) => [k, v.emoji + " " + v.label]))}
+    <p class="label">Ressenti</p>${chips("feel", Object.entries(FEELS).map(([k, v]) => [k, v.label]))}
     <p class="label">Terrain</p>${chips("ground", Object.entries(RUN_GROUNDS))}
     ${hasReps() ? `<p class="label">Répétitions</p><div class="rf2">${inp("rN", "Nombre", "8")}${inp("rM", "Distance (m)", "400")}${inp("rT", "Temps de chacune", "1:45")}${inp("rR", "Récupération", "1:15")}</div>` : ""}
     <p class="label">Détails (facultatif)</p>
@@ -232,11 +230,11 @@ function saveRun() {
   if (!old) {
     msg = applyRunToProgram(h);
     Sante.run(h);
-    chatPush("bot", `🏃 Run noté : ${km1(km)} km en ${durTxt(secs)} (${minSec(secs / km)} /km).${msg.length ? "\n" + msg.join("\n") : ""}`);
+    chatPush("bot", `Run noté : ${km1(km)} km en ${durTxt(secs)} (${minSec(secs / km)} /km).${msg.length ? "\n" + msg.join("\n") : ""}`);
     if (dayKey(date) === dayKey()) planAfterSession(h.kcal);
   }
   save(); rn = null; closeSheets(); refreshRunViews();
-  toastMsg(msg[0] || (old ? "Run modifié" : `🏃 ${km1(km)} km enregistrés, bravo !`));
+  toastMsg(msg[0] || (old ? "Run modifié" : `${km1(km)} km enregistrés, bravo !`));
 }
 function refreshRunViews() {
   const v = $(".view.active"), y = window.scrollY;

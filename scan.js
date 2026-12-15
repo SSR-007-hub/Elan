@@ -14,7 +14,7 @@ const Scan = (() => {
         const p = d.product, nu = p.nutriments || {}, k = nu["energy-kcal_100g"] ?? (nu.energy_100g ? nu.energy_100g / 4.184 : null);
         const name = (p.product_name_fr || p.product_name || "").trim();
         if (!name || k == null) return false;
-        return { type: "off", id: p.code, n: name + (p.brands ? ` · ${p.brands.split(",")[0]}` : ""), k100: +k, p100: +(nu.proteins_100g || 0), c100: +(nu.carbohydrates_100g || 0), f100: +(nu.fat_100g || 0), serving: +p.serving_quantity || null, emo: "🛒" };
+        return { type: "off", id: p.code, n: name + (p.brands ? ` · ${p.brands.split(",")[0]}` : ""), k100: +k, p100: +(nu.proteins_100g || 0), c100: +(nu.carbohydrates_100g || 0), f100: +(nu.fat_100g || 0), serving: +p.serving_quantity || null, emo: "" };
       } catch { await new Promise((ok) => setTimeout(ok, 700)); }
     }
     return null;

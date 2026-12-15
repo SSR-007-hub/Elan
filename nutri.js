@@ -2,19 +2,19 @@
 
 /* f = calories par rapport à l'entretien ; p et fat = grammes par kg ; rate = évolution visée du poids (% par semaine) */
 const NUTRI = {
-  masse: { n: "Prise de masse", emo: "💪", f: 1.12, p: 2.0, fat: 1.0, rate: [0.15, 0.5], weeks: 12, maxW: 24,
+  masse: { n: "Prise de masse", emo: "", f: 1.12, p: 2.0, fat: 1.0, rate: [0.15, 0.5], weeks: 12, maxW: 24,
     desc: "Gagner du muscle avec un léger surplus de calories, sans prendre trop de gras.",
     rules: ["Mange 4 fois par jour, collation comprise.", "Des protéines à chaque repas : viande, poisson, œufs, laitages ou légumineuses.", "Le surplus ne sert à construire du muscle que si tu t'entraînes dur : augmente tes charges ou tes répétitions chaque semaine.", "Vise +0,25 à 0,5 % de ton poids par semaine. Plus vite, c'est surtout du gras."] },
-  seche: { n: "Sèche", emo: "✂️", f: 0.8, p: 2.2, fat: 0.8, rate: [-1, -0.4], weeks: 8, maxW: 12,
+  seche: { n: "Sèche", emo: "", f: 0.8, p: 2.2, fat: 0.8, rate: [-1, -0.4], weeks: 8, maxW: 12,
     desc: "Perdre du gras en gardant tes muscles : déficit marqué et beaucoup de protéines.",
     rules: ["Garde des protéines élevées pour ne pas perdre de muscle.", "Remplis la moitié de ton assiette de légumes : ils calment la faim pour peu de calories.", "Plus de féculents les jours d'entraînement, moins les jours de repos.", "Continue la musculation : c'est elle qui protège tes muscles.", "Une sèche dure 12 semaines au maximum, ensuite on repasse en maintien."] },
-  perte: { n: "Perte de poids", emo: "🔥", f: 0.85, p: 1.8, fat: 0.9, rate: [-0.8, -0.25], weeks: 12, maxW: 24,
+  perte: { n: "Perte de poids", emo: "", f: 0.85, p: 1.8, fat: 0.9, rate: [-0.8, -0.25], weeks: 12, maxW: 24,
     desc: "Perdre du poids progressivement, sans frustration ni effet yoyo.",
     rules: ["Ne saute pas de repas : tu craquerais plus tard.", "Des légumes à volonté au déjeuner et au dîner.", "Bois de l'eau plutôt que des boissons sucrées.", "Vise 0,25 à 0,8 % de ton poids en moins par semaine."] },
-  maintien: { n: "Maintien & recomposition", emo: "⚖️", f: 1, p: 1.8, fat: 1.0, rate: [-0.25, 0.25], weeks: 8, maxW: 52,
+  maintien: { n: "Maintien & recomposition", emo: "", f: 1, p: 1.8, fat: 1.0, rate: [-0.25, 0.25], weeks: 8, maxW: 52,
     desc: "Garder ton poids en remplaçant peu à peu le gras par du muscle.",
     rules: ["Mange à ta faim, à heures régulières.", "Des protéines à chaque repas pour construire du muscle.", "Ton poids doit rester stable : c'est ta silhouette et tes performances qui changent."] },
-  endurance: { n: "Énergie & endurance", emo: "🫁", f: 1.05, p: 1.5, fat: 1.0, rate: [-0.25, 0.25], weeks: 8, maxW: 52,
+  endurance: { n: "Énergie & endurance", emo: "", f: 1.05, p: 1.5, fat: 1.0, rate: [-0.25, 0.25], weeks: 8, maxW: 52,
     desc: "Assez de glucides pour tenir tes séances et bien récupérer.",
     rules: ["Des féculents à chaque repas, surtout avant et après tes séances.", "Une collation 1 à 2 h avant l'effort : banane, galettes de riz…", "Bois régulièrement pendant la journée, et davantage les jours de séance."] },
 };
@@ -97,7 +97,7 @@ function nutriCheck() {
   let d = 0, msg;
   if (r < lo) { d = 100; msg = `Tu évolues de ${pct(r)} % par semaine, plus vite que prévu (${pct(lo)} à ${pct(hi)} %). J'ajoute 100 kcal par jour.`; }
   else if (r > hi) { d = -100; msg = `Tu évolues de ${pct(r)} % par semaine, au-dessus de l'objectif (${pct(lo)} à ${pct(hi)} %). J'enlève 100 kcal par jour.`; }
-  else msg = `Tu évolues de ${pct(r)} % par semaine : pile dans l'objectif (${pct(lo)} à ${pct(hi)} %). On ne change rien 👌`;
+  else msg = `Tu évolues de ${pct(r)} % par semaine : pile dans l'objectif (${pct(lo)} à ${pct(hi)} %). On ne change rien`;
   n.adj = clamp(n.adj + d, -400, 400); n.lastAdj = tr.last.d;
   save();
   return msg;
@@ -106,18 +106,18 @@ function nutriCheck() {
 /* ================= COACH DIÉTÉTIQUE ================= */
 let coachMode = "sport";
 const NQ = [
-  { key: "goal", text: "Quel est ton objectif ?", opts: () => Object.entries(NUTRI).filter(([k]) => !(DEFICIT.includes(k) && (store.profile.age || 30) < 18)).map(([k, g]) => ({ label: `${g.emo} ${g.n}`, value: k })) },
+  { key: "goal", text: "Quel est ton objectif ?", opts: () => Object.entries(NUTRI).filter(([k]) => !(DEFICIT.includes(k) && (store.profile.age || 30) < 18)).map(([k, g]) => ({ label: `${g.n}`, value: k })) },
   { key: "weeks", text: "Sur combien de semaines ?", opts: (a) => [4, 8, 12, 16, 24].filter((w) => w <= NUTRI[a.goal].maxW).map((w) => ({ label: `${w} semaines`, value: w })) },
-  { key: "sex", skip: () => !!store.profile.sex, text: "Pour calculer tes besoins : tu es…", opts: () => [{ label: "👩 Une femme", value: "f" }, { label: "👨 Un homme", value: "h" }] },
+  { key: "sex", skip: () => !!store.profile.sex, text: "Pour calculer tes besoins : tu es…", opts: () => [{ label: "Une femme", value: "f" }, { label: "Un homme", value: "h" }] },
   { key: "body", skip: () => store.profile.age && store.profile.height && (store.profile.body || []).length, text: "Écris-moi ton âge, ta taille et ton poids. Par exemple : « 25 ans, 178 cm, 72 kg ».", opts: () => [] },
-  { key: "type", text: "Comment manges-tu ?", opts: () => Object.entries(DIETS).map(([k, d]) => ({ label: `${d.emo} ${d.n}`, value: k })) },
+  { key: "type", text: "Comment manges-tu ?", opts: () => Object.entries(DIETS).map(([k, d]) => ({ label: `${d.n}`, value: k })) },
   { key: "excl", multi: true, text: "Des aliments à éviter ? Touche-les, puis « C'est tout ».", opts: () => Object.entries(EXCLUDES).map(([k, n]) => ({ label: n, value: k })) },
   { key: "meals", text: "Combien de repas par jour ?", opts: () => [{ label: "3 repas", value: 3 }, { label: "3 repas + 1 collation", value: 4 }] },
 ];
 function dPush(who, text) { const n = nutriSt(); n.chat.push({ who, text }); n.chat = n.chat.slice(-80); save(); dAppend(who, text); }
 function dAppend(who, text) {
-  const el = document.createElement("div"); el.className = "msg " + (who === "me" ? "me" : "bot"); el.textContent = text;
-  $("#dchat").appendChild(el); el.scrollIntoView({ block: "end", behavior: "smooth" });
+  const el = document.createElement("div"); el.className = "msg " + (who === "me" ? "me" : "bot"); el.textContent = noEmo(text);
+  $("#dchat").appendChild(el); chatEnd();
 }
 function dSay(lines, then) {
   let i = 0;
@@ -126,7 +126,7 @@ function dSay(lines, then) {
 }
 function dQuick(opts, multi) {
   const n = nutriSt(), sel = n.a.excl || [];
-  $("#dquick").innerHTML = opts.map((o, i) => `<button class="chip ${multi && sel.includes(o.value) ? "on" : ""}" data-i="${i}">${esc(o.label)}</button>`).join("") + (multi ? `<button class="chip done" data-done>✅ C'est tout</button>` : "");
+  $("#dquick").innerHTML = opts.map((o, i) => `<button class="chip ${multi && sel.includes(o.value) ? "on" : ""}" data-i="${i}">${esc(o.label)}</button>`).join("") + (multi ? `<button class="chip done" data-done>C'est tout</button>` : "");
   $("#dquick").onclick = (e) => {
     if (e.target.closest("[data-done]")) { dPush("me", sel.length ? sel.map((x) => EXCLUDES[x]).join(", ") : "Rien à éviter"); n.stage++; save(); return dAsk(); }
     const b = e.target.closest("[data-i]"); if (!b) return;
@@ -153,7 +153,7 @@ function dStart(goal) {
   const n = nutriSt();
   n.chat = []; n.a = goal ? { goal } : {}; n.stage = goal ? 1 : 0; save();
   $("#dchat").innerHTML = "";
-  dSay(["Bienvenue dans ta partie diététique 🥗", "Je te prépare un vrai programme alimentaire : tes calories et tes protéines jour par jour, plus de glucides les jours de séance, et un ajustement chaque semaine selon ton poids."], dAsk);
+  dSay(["Bienvenue dans ta partie diététique", "Je te prépare un vrai programme alimentaire : tes calories et tes protéines jour par jour, plus de glucides les jours de séance, et un ajustement chaque semaine selon ton poids."], dAsk);
 }
 function dFinish() {
   const n = nutriSt(), a = n.a;
@@ -163,30 +163,30 @@ function dFinish() {
   save();
   const G = NUTRI[n.goal], tN = needsFor(true), rN = needsFor(false);
   const lines = [
-    `Voilà ton programme ${G.emo} ${G.n} sur ${n.weeks} semaines !`,
-    `🏋️ Jours de séance : ${tN.kcal} kcal\n😴 Jours de repos : ${rN.kcal} kcal\n🥩 Protéines : ${tN.prot} g par jour\n(ton entretien est d'environ ${tN.tdee} kcal)`,
+    `Voilà ton programme ${G.n} sur ${n.weeks} semaines !`,
+    `Jours de séance : ${tN.kcal} kcal\nJours de repos : ${rN.kcal} kcal\nProtéines : ${tN.prot} g par jour\n(ton entretien est d'environ ${tN.tdee} kcal)`,
     G.desc,
     ...(n.goal === "maintien" || n.goal === "endurance" ? [] : ["La 1re semaine, je fais seulement la moitié de l'écart avec ton entretien, pour que ton corps s'habitue en douceur."]),
     "Les règles d'or :\n• " + G.rules.join("\n• "),
-    "⚖️ Pèse-toi une fois par semaine, le matin à jeun, et donne-moi ton poids (par ex. « 71,5 kg »). J'ajuste tes calories selon ton évolution.",
-    "Ton menu jour par jour et ta liste de courses sont dans l'onglet « Repas » 🍽️",
+    "Pèse-toi une fois par semaine, le matin à jeun, et donne-moi ton poids (par ex. « 71,5 kg »). J'ajuste tes calories selon ton évolution.",
+    "Ton menu jour par jour et ta liste de courses sont dans Nutrition.",
   ];
   if (tN.blocked === "minor") lines.splice(1, 0, "Avant 18 ans, je ne fais pas de déficit calorique : on reste en maintien, ton corps a besoin d'énergie pour grandir.");
   if (tN.blocked === "thin") lines.splice(1, 0, "Ton IMC est déjà bas : je ne te mets pas en déficit, on reste en maintien. Parles-en à un médecin si tu veux maigrir.");
   const link = linkFromDiet();
-  lines.push(link ? "🏋️ " + link + " Tes séances et tes calories sont maintenant reliées." : store.program ? "🏋️ Ton programme sportif est relié : les jours de séance, tes calories augmentent selon ce que tu brûles." : "🏋️ Crée aussi ton programme sportif dans l'onglet 🏋️ Sport : tes séances et tes calories seront reliées.");
+  lines.push(link ? "" + link + " Tes séances et tes calories sont maintenant reliées." : store.program ? "Ton programme sportif est relié : les jours de séance, tes calories augmentent selon ce que tu brûles." : "Crée aussi ton programme sportif avec le coach Sport : tes séances et tes calories seront reliées.");
   dSay(lines, dActions);
   if (typeof renderPlanCard === "function") renderPlanCard();
 }
 function needsFor(train) { const n = nutriSt(), dk = dayKey(); const sv = n.days[dk]; n.days[dk] = train; const r = needs(dk); if (sv === undefined) delete n.days[dk]; else n.days[dk] = sv; return r; }
 function dActions() {
   dQuick([
-    { label: "⚖️ Noter mon poids", act: () => { dPush("me", "Je veux noter mon poids"); dSay(["Écris ton poids, par exemple « 71,5 kg »."]); $("#dinput").focus(); } },
-    { label: "😋 J'ai souvent faim", act: () => dText("j'ai faim") },
-    { label: "📉 Je stagne", act: () => dText("je stagne") },
-    { label: "😴 Je manque d'énergie", act: () => dText("je suis fatigué") },
-    { label: "🍽️ Voir mon menu", act: () => showView("view-meals") },
-    { label: "🔄 Changer d'objectif", act: () => dStart() },
+    { label: "Noter mon poids", act: () => { dPush("me", "Je veux noter mon poids"); dSay(["Écris ton poids, par exemple « 71,5 kg »."]); $("#dinput").focus(); } },
+    { label: "J'ai souvent faim", act: () => dText("j'ai faim") },
+    { label: "Je stagne", act: () => dText("je stagne") },
+    { label: "Je manque d'énergie", act: () => dText("je suis fatigué") },
+    { label: "Voir mon menu", act: () => showView("view-meals") },
+    { label: "Changer d'objectif", act: () => dStart() },
   ]);
 }
 function dText(v, again) {
@@ -204,7 +204,7 @@ function dText(v, again) {
       n.stage++; save(); return dAsk();
     }
     const o = q && q.opts(n.a).find((x) => t.includes(String(x.value)) || x.label.toLowerCase().includes(t));
-    return o ? (n.a[q.key] = o.value, n.stage++, save(), dAsk()) : dSay(["Choisis une réponse avec les boutons 🙂"], () => dQuick(q.opts(n.a), q.multi));
+    return o ? (n.a[q.key] = o.value, n.stage++, save(), dAsk()) : dSay(["Choisis une réponse avec les boutons"], () => dQuick(q.opts(n.a), q.multi));
   }
   const kg = t.match(/(\d{2,3}(?:[.,]\d)?)\s*(kg|kilo)/) || (/^\s*\d{2,3}([.,]\d)?\s*$/.test(t) && [0, t.trim()]);
   if (kg) {
@@ -213,7 +213,7 @@ function dText(v, again) {
     addWeight(v2);
     const m = nutriCheck();
     const N = needs();
-    return dSay([`C'est noté : ${String(v2).replace(".", ",")} kg ✅`, m || "Pèse-toi à nouveau dans une semaine : il me faut au moins 5 jours d'écart pour mesurer ton évolution.", `Aujourd'hui : ${N.kcal} kcal et ${N.prot} g de protéines.`], dActions);
+    return dSay([`C'est noté : ${String(v2).replace(".", ",")} kg`, m || "Pèse-toi à nouveau dans une semaine : il me faut au moins 5 jours d'écart pour mesurer ton évolution.", `Aujourd'hui : ${N.kcal} kcal et ${N.prot} g de protéines.`], dActions);
   }
   const G = NUTRI[nutriGoal()], def = DEFICIT.includes(nutriGoal());
   if (/faim|craqu|grignot/.test(t)) return dSay([
@@ -222,9 +222,9 @@ function dText(v, again) {
   ], dActions);
   if (/stagn|bloqu|plateau|bouge pas/.test(t)) {
     const tr = weightTrend();
-    if (!tr) return dSay(["Pour savoir si tu stagnes, il me faut 2 pesées à au moins 5 jours d'écart. Donne-moi ton poids chaque semaine 🙂"], dActions);
+    if (!tr) return dSay(["Pour savoir si tu stagnes, il me faut 2 pesées à au moins 5 jours d'écart. Donne-moi ton poids chaque semaine"], dActions);
     const n2 = nutriSt(), d = nutriGoal() === "masse" ? 100 : def ? -100 : 0;
-    if (!d) return dSay(["En maintien, c'est normal que le poids ne bouge pas : regarde plutôt tes performances et ton tour de taille 💪"], dActions);
+    if (!d) return dSay(["En maintien, c'est normal que le poids ne bouge pas : regarde plutôt tes performances et ton tour de taille"], dActions);
     n2.adj = clamp(n2.adj + d, -400, 400); save();
     return dSay([`D'accord, je ${d > 0 ? "rajoute" : "retire"} 100 kcal par jour. Nouveau total aujourd'hui : ${needs().kcal} kcal.`, "Les variations d'eau masquent parfois les progrès : on refait le point dans une semaine."], dActions);
   }
@@ -239,11 +239,11 @@ function dText(v, again) {
   const goalKey = Object.keys(NUTRI).find((k) => t.includes(k) || t.includes(NUTRI[k].n.toLowerCase().split(" ")[0])) || (/s[eè]che/.test(t) ? "seche" : /masse|muscl/.test(t) ? "masse" : null);
   if (goalKey && (!know || /(je veux|je voudrais|j aimerais|passer|passe en|commencer|change|objectif|je fais|je pars)/.test(tn))) return dStart(goalKey);
   const ty = Object.entries(DIETS).find(([, d]) => t.includes(d.n.toLowerCase()) || (d.n === "Végétarien" && /v[ée]g[ée]tarien/.test(t)) || (d.n === "Végétalien" && /vegan|v[ée]g[ée]talien/.test(t)));
-  if (ty && (!know || /(je suis|je mange|je deviens|je passe|desormais|maintenant)/.test(tn))) { store.diet.type = ty[0]; save(); return dSay([`C'est noté : ${ty[1].emo} ${ty[1].n}. Ton menu est mis à jour.`], dActions); }
+  if (ty && (!know || /(je suis|je mange|je deviens|je passe|desormais|maintenant)/.test(tn))) { store.diet.type = ty[0]; save(); return dSay([`C'est noté : ${ty[1].n}. Ton menu est mis à jour.`], dActions); }
   const ex = Object.entries(EXCLUDES).find(([k, n2]) => t.includes(n2.toLowerCase().replace("sans ", "")) || t.includes(k) || (k === "lait" && /lactose|laitier/.test(t)) || (k === "fruitsacoque" && /\bnoix|amande|noisette|cacahu/.test(t)));
   if (ex && /sans|pas de|allerg|intol|[ée]vit|digère pas|digere pas|supporte pas/.test(t)) { if (!store.diet.excl.includes(ex[0])) store.diet.excl.push(ex[0]); save(); return dSay([`C'est noté : ${ex[1].toLowerCase()}. Ton menu est mis à jour.`], dActions); }
   if (know) return dSay(know.lines, dActions);
-  dSay([`Je peux t'aider pour ton programme ${G.emo} ${G.n} : donne-moi ton poids (« 71,5 kg »), dis-moi si tu as faim, si tu stagnes, si tu manques d'énergie, ou si tu veux changer d'objectif (« je veux faire une sèche »).`], dActions);
+  dSay([`Je peux t'aider pour ton programme ${G.n} : donne-moi ton poids (« 71,5 kg »), dis-moi si tu as faim, si tu stagnes, si tu manques d'énergie, ou si tu veux changer d'objectif (« je veux faire une sèche »).`], dActions);
 }
 function addWeight(kg) {
   const p = store.profile; p.body = p.body || [];
@@ -259,17 +259,16 @@ function nutriCardHTML() {
   const b = store.profile.body || [], now = b.length ? b[b.length - 1].kg : null, diff = now && n.startKg ? now - n.startKg : null;
   const tr = weightTrend(), fmt = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
   const ended = nutriWeek() > n.weeks;
-  return `<div class="prog">
-    <div class="pg-sum"><b>${ended ? "Programme terminé 🎉" : `Semaine ${wk} sur ${n.weeks}`}</b><div class="bar"><div style="width:${ended ? 100 : pct}%"></div></div></div>
-    <div class="nut-k"><div><b>${nf(needsFor(true).kcal)}</b><span>kcal · séance</span></div><div><b>${nf(needsFor(false).kcal)}</b><span>kcal · repos</span></div><div><b>${N.prot} g</b><span>protéines</span></div></div>
-    <p class="hint">${now ? `${fmt(now)} kg${diff !== null ? ` (${diff > 0 ? "+" : ""}${fmt(diff)} kg depuis le début)` : ""}` : "Donne-moi ton poids pour suivre ton évolution."}${tr ? ` · tendance ${tr.rate > 0 ? "+" : ""}${fmt(tr.rate)} % par semaine` : ""}</p>
+  return `<div class="sec-h"><h3>Mon plan alimentaire</h3><span>${ended ? "Terminé" : `Semaine ${wk}/${n.weeks}`}</span></div>
+  <section class="pan nplan"><p class="np-g">${G.n}</p>${meter(ended ? 1 : pct / 100, "var(--hi)")}
+    ${spec([[nf(needsFor(true).kcal), "kcal séance"], [nf(needsFor(false).kcal), "kcal repos"], [`${N.prot}<em>g</em>`, "Protéines"]])}
+    <p class="hint">${now ? `${fmt(now)} kg${diff !== null ? ` (${diff > 0 ? "+" : ""}${fmt(diff)} kg depuis le début)` : ""}` : "Donne ton poids au coach pour suivre ton évolution."}${tr ? ` · tendance ${tr.rate > 0 ? "+" : ""}${fmt(tr.rate)} % par semaine` : ""}</p>
     ${!ended && planProjection() ? `<p class="hint">${planProjection()}</p>` : ""}
-    ${ended ? `<p class="sub">${n.goal === "seche" ? "Après une sèche, on repasse en maintien quelques semaines." : "Tu peux continuer ou choisir un nouvel objectif."}</p>` : ""}
-  </div>`;
+    ${ended ? `<p class="hint">${n.goal === "seche" ? "Après une sèche, on repasse en maintien quelques semaines." : "Tu peux continuer ou choisir un nouvel objectif."}</p>` : ""}
+    <button class="btn-small ghost wide" data-go="view-coach" data-cm="diet">${ic("chat")} Coach nutrition</button></section>`;
 }
 function renderDietCoach() {
   const n = nutriSt();
-  $("#nutri-card").innerHTML = nutriCardHTML();
   $("#dchat").innerHTML = "";
   n.chat.forEach((m) => dAppend(m.who, m.text));
   if (!n.chat.length || (n.stage === null && !n.start)) return dStart();
@@ -283,5 +282,5 @@ function setCoachMode(m) {
   if (m === "diet") renderDietCoach();
   if (typeof renderPlanCard === "function") renderPlanCard();
 }
-$("#coach-seg").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) setCoachMode(b.dataset.m); };
+$("#coach-seg").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { setCoachMode(b.dataset.m); chatEnd(); } };
 $("#dcomposer").onsubmit = (e) => { e.preventDefault(); const v = $("#dinput").value.trim(); if (!v) return; $("#dinput").value = ""; dText(v); };

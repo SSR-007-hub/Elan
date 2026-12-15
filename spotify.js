@@ -145,10 +145,10 @@ function renderSpotify() {
           <li>Copie le <b>Client ID</b> affiché et colle-le ici :
             <div class="row"><input id="sp-cid" placeholder="Client ID" autocomplete="off"><button class="btn-small" id="sp-cid-ok">OK</button></div></li>
         </ol>
-        ${/^https:/.test(location.protocol) ? "" : `<p class="hint">⚠️ Fais cette étape depuis l'adresse en ligne de l'app (https://…), pas depuis le PC.</p>`}
+        ${/^https:/.test(location.protocol) ? "" : `<p class="hint">Fais cette étape depuis l'adresse en ligne de l'app (https://…), pas depuis le PC.</p>`}
       </div>
       <button class="btn-spotify" id="sp-open">Ouvrir Spotify</button>`;
-    $("#sp-copy").onclick = () => { navigator.clipboard?.writeText(SP_REDIRECT); $("#sp-copy").textContent = "Copié ✓"; };
+    $("#sp-copy").onclick = () => { navigator.clipboard?.writeText(SP_REDIRECT); $("#sp-copy").textContent = "Copié"; };
     $("#sp-cid-ok").onclick = () => {
       const v = $("#sp-cid").value.trim();
       if (!/^[0-9a-f]{32}$/i.test(v)) { alert("Le Client ID fait 32 caractères (chiffres et lettres de a à f)."); return; }
@@ -168,7 +168,7 @@ function renderSpotify() {
   }
   const u = store.spotify.user || {};
   body.innerHTML = `
-    <div class="sp-user"><span>Connecté : <b>${esc(u.name || "toi")}</b> · ${u.premium ? "Premium ✨" : "compte gratuit"}</span>
+    <div class="sp-user"><span>Connecté : <b>${esc(u.name || "toi")}</b> · ${u.premium ? "Premium" : "compte gratuit"}</span>
       <button class="btn-link" id="sp-logout">Déconnexion</button></div>
     <div id="sp-now"></div>
     ${u.premium ? "" : `<p class="hint">Avec un compte gratuit, Spotify ne laisse pas les autres apps piloter la musique : touche une playlist pour l'ouvrir dans Spotify, lance-la, puis reviens. Elle continue pendant la séance.</p>`}
@@ -202,7 +202,7 @@ function renderPlaylists() {
     <button class="sp-pl ${p.uri === sel ? "on" : ""}" data-i="${i}">
       <span class="sp-img" ${p.img ? `style="background-image:url('${esc(p.img)}')"` : ""}></span>
       <span class="sp-name"><b>${esc(p.name)}</b><small>${p.count ? p.count + " titres" : ""}${p.uri === sel ? " · ta playlist sport" : ""}</small></span>
-      <span class="sp-go">${p.uri === sel ? "♫" : "▶"}</span>
+      <span class="sp-go">${p.uri === sel ? ic("check") : ic("play")}</span>
     </button>`).join("");
   el.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) playPlaylist(spPlaylists[+b.dataset.i]); };
 }
@@ -223,9 +223,9 @@ async function refreshMusic() {
   const html = () => `
     <span class="pm-art" ${art ? `style="background-image:url('${esc(art)}')"` : ""}></span>
     <span class="pm-txt"><b>${esc(title)}</b><small>${esc(artist)}</small></span>
-    <button data-sp="prev" aria-label="Précédent">⏮</button>
-    <button data-sp="${playing ? "pause" : "play"}" class="pm-main" aria-label="Lecture">${playing ? "❚❚" : "▶"}</button>
-    <button data-sp="next" aria-label="Suivant">⏭</button>`;
+    <button data-sp="prev" aria-label="Précédent">${ic("prev")}</button>
+    <button data-sp="${playing ? "pause" : "play"}" class="pm-main" aria-label="Lecture">${playing ? ic("pause") : ic("play")}</button>
+    <button data-sp="next" aria-label="Suivant">${ic("next")}</button>`;
   strip.innerHTML = html();
   strip.classList.remove("hidden");
   if (nowEl) nowEl.innerHTML = `<div class="p-music in-sheet">${html()}</div>`;

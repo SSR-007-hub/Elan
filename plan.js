@@ -33,8 +33,8 @@ function linkFromSport() {
   }
   save();
   const G = NUTRI[g], t = needsFor(true), r = needsFor(false);
-  const msg = `${fresh ? "J'ai créé ton plan alimentaire, relié à ton programme sportif" : "J'ai adapté ton plan alimentaire à ton nouvel objectif"} : ${G.emo} ${G.n}.\n🏋️ Jours de séance : ${nf(t.kcal)} kcal\n😴 Jours de repos : ${nf(r.kcal)} kcal\n🥩 Protéines : ${t.prot} g par jour`;
-  if (fresh) n.chat.push({ who: "bot", text: msg }, { who: "bot", text: "Les règles d'or :\n• " + G.rules.join("\n• ") }, { who: "bot", text: "⚖️ Donne-moi ton poids chaque semaine (par ex. « 71,5 kg ») : j'ajuste tes calories ET tes séances selon tes résultats." });
+  const msg = `${fresh ? "J'ai créé ton plan alimentaire, relié à ton programme sportif" : "J'ai adapté ton plan alimentaire à ton nouvel objectif"} : ${G.n}.\nJours de séance : ${nf(t.kcal)} kcal\nJours de repos : ${nf(r.kcal)} kcal\nProtéines : ${t.prot} g par jour`;
+  if (fresh) n.chat.push({ who: "bot", text: msg }, { who: "bot", text: "Les règles d'or :\n• " + G.rules.join("\n• ") }, { who: "bot", text: "Donne-moi ton poids chaque semaine (par ex. « 71,5 kg ») : j'ajuste tes calories ET tes séances selon tes résultats." });
   else n.chat.push({ who: "bot", text: msg });
   save();
   return { g, fresh, msg, miss: t.miss };
@@ -45,7 +45,7 @@ function linkFromDiet() {
   const g = NUTRI2SPORT[nutriSt().goal];
   if (!g || pr.goal === g) return null;
   store.chat.answers.goal = g; rebuildProgram(true); save();
-  const msg = `J'ai aligné ton programme sportif sur ton objectif : ${GOALS[g].emoji} ${GOALS[g].label}.`;
+  const msg = `J'ai aligné ton programme sportif sur ton objectif : ${GOALS[g].label}.`;
   store.chat.log.push({ who: "bot", text: msg }); save();
   return msg;
 }
@@ -64,7 +64,7 @@ function planReview() {
   const hard = last.filter((h) => h.feel === "dur").length, easy = last.filter((h) => !h.run && h.feel === "facile").length;
   const g = nutriGoal(), def = DEFICIT.includes(g), G = NUTRI[g];
   const lines = [], acts = [];
-  lines.push(done >= goal ? `✅ ${done}/${goal} séances la semaine dernière : objectif tenu, bravo !` : done ? `📅 ${done}/${goal} séances la semaine dernière. Tes résultats dépendent d'abord de ta régularité : vise les ${goal} cette semaine.` : `📅 Aucune séance la semaine dernière. On repart cette semaine : même une séance courte compte.`);
+  lines.push(done >= goal ? `${done}/${goal} séances la semaine dernière : objectif tenu, bravo !` : done ? `${done}/${goal} séances la semaine dernière. Tes résultats dépendent d'abord de ta régularité : vise les ${goal} cette semaine.` : `Aucune séance la semaine dernière. On repart cette semaine : même une séance courte compte.`);
   const rv = typeof runReview === "function" ? runReview(prevWs, ws) : "";
   if (rv) lines.push(rv);
   const sv = typeof sleepReview === "function" ? sleepReview(prevWs, ws) : "";
@@ -73,24 +73,24 @@ function planReview() {
   const tr = weightTrend();
   if (n.start && def && hard >= 2 && cut) {
     n.adj = adj0; save(); // séances déjà dures : on ne baisse pas encore les calories, on mise sur l'activité
-    lines.push("⚖️ Ton poids baisse moins vite que prévu, mais tes séances ont été dures : je ne baisse pas tes calories pour ne pas te fatiguer davantage. On mise plutôt sur l'activité (marche, une séance de plus).");
-  } else if (m) lines.push("⚖️ " + m);
-  else if (n.start && !(tr && tr.last.d >= dayKey(prevWs))) lines.push("⚖️ Pèse-toi ce matin et donne-moi ton poids : sans lui, je ne peux pas ajuster tes calories.");
-  if (n.start && def && hard >= 2 && !cut) { n.adj = clamp(n.adj + 100, -400, 400); lines.push("😮‍💨 Tes séances ont été dures : je remonte tes calories de 100 kcal par jour pour que tu récupères mieux."); }
+    lines.push("Ton poids baisse moins vite que prévu, mais tes séances ont été dures : je ne baisse pas tes calories pour ne pas te fatiguer davantage. On mise plutôt sur l'activité (marche, une séance de plus).");
+  } else if (m) lines.push("" + m);
+  else if (n.start && !(tr && tr.last.d >= dayKey(prevWs))) lines.push("Pèse-toi ce matin et donne-moi ton poids : sans lui, je ne peux pas ajuster tes calories.");
+  if (n.start && def && hard >= 2 && !cut) { n.adj = clamp(n.adj + 100, -400, 400); lines.push("Tes séances ont été dures : je remonte tes calories de 100 kcal par jour pour que tu récupères mieux."); }
   // ce que tu as vraiment mangé (journal)
   if (typeof jTotals === "function") {
     const ds = []; for (let i = 0; i < 7; i++) { const d = new Date(prevWs); d.setDate(d.getDate() + i); const k = dayKey(d); if (jLogged(k)) ds.push({ k: jTotals(k), N: needs(k) }); }
     if (ds.length >= 3) {
       const avg = ds.reduce((a, x) => a + x.k.k, 0) / ds.length, tgt = ds.reduce((a, x) => a + x.N.kcal, 0) / ds.length;
       const pAvg = ds.reduce((a, x) => a + x.k.p, 0) / ds.length, pT = ds[0].N.prot, gap = avg - tgt;
-      lines.push(`🍽️ Journal : ${ds.length} jours notés, en moyenne ${Math.round(avg)} kcal pour ${Math.round(tgt)} visées` + (Math.abs(gap) < 150 ? " : tu es pile dans ton plan 👌" : gap > 0 ? ` (+${Math.round(gap)}). C'est souvent les grignotages et les boissons : note-les aussi.` : ` (${Math.round(gap)}). Tu manges trop peu : ça freine la récupération et peut faire perdre du muscle.`));
-      if (pAvg < pT * 0.8) lines.push(`🥚 Protéines : ${Math.round(pAvg)} g par jour au lieu de ${pT} g. Ajoute un skyr, des œufs ou une portion de viande ou de tofu.`);
-    } else if (n.start) lines.push("🍽️ Note tes repas dans le journal (onglet Nutrition) : je verrai si tu respectes ton plan et pourrai t'aider plus précisément.");
+      lines.push(`Journal : ${ds.length} jours notés, en moyenne ${Math.round(avg)} kcal pour ${Math.round(tgt)} visées` + (Math.abs(gap) < 150 ? " : tu es pile dans ton plan" : gap > 0 ? ` (+${Math.round(gap)}). C'est souvent les grignotages et les boissons : note-les aussi.` : ` (${Math.round(gap)}). Tu manges trop peu : ça freine la récupération et peut faire perdre du muscle.`));
+      if (pAvg < pT * 0.8) lines.push(`Protéines : ${Math.round(pAvg)} g par jour au lieu de ${pT} g. Ajoute un skyr, des œufs ou une portion de viande ou de tofu.`);
+    } else if (n.start) lines.push("Note tes repas dans le journal (onglet Nutrition) : je verrai si tu respectes ton plan et pourrai t'aider plus précisément.");
   }
-  if (done >= goal && easy > last.filter((h) => !h.run).length / 2) { bumpLevels(1); lines.push(`📈 Tout était facile : je monte ton niveau (« ${LEVELS[store.level - 1]} ») pour accélérer tes progrès.`); }
-  if (tr && def && tr.rate > G.rate[1] && done >= goal && pr && pr.days < 5) { lines.push("🔥 Tu fais toutes tes séances : une de plus par semaine accélérerait tes résultats."); acts.push("addDay"); }
-  if (tr && g === "masse" && tr.rate < G.rate[0]) lines.push("💪 Pour gagner du muscle plus vite : ajoute des répétitions ou du poids à chaque séance, et ne saute pas la collation.");
-  if (done < goal && def) lines.push("💡 En déficit, ce sont les séances qui protègent tes muscles : ne les saute pas, même en version courte.");
+  if (done >= goal && easy > last.filter((h) => !h.run).length / 2) { bumpLevels(1); lines.push(`Tout était facile : je monte ton niveau (« ${LEVELS[store.level - 1]} ») pour accélérer tes progrès.`); }
+  if (tr && def && tr.rate > G.rate[1] && done >= goal && pr && pr.days < 5) { lines.push("Tu fais toutes tes séances : une de plus par semaine accélérerait tes résultats."); acts.push("addDay"); }
+  if (tr && g === "masse" && tr.rate < G.rate[0]) lines.push("Pour gagner du muscle plus vite : ajoute des répétitions ou du poids à chaque séance, et ne saute pas la collation.");
+  if (done < goal && def) lines.push("En déficit, ce sont les séances qui protègent tes muscles : ne les saute pas, même en version courte.");
   P.review = { wk: key, lines, acts, seen: false };
   save();
 }
@@ -101,10 +101,10 @@ function planProjection() {
   if (!n.start || !kg) return "";
   const N = needs(), G = N.G, left = Math.max(1, n.weeks - Math.max(0, nutriWeek() - 1));
   const [lo, hi] = G.rate;
-  if (N.goal === "maintien" || N.goal === "endurance") return `🎯 Poids stable, plus de muscle et d'énergie d'ici ${left} semaine${left > 1 ? "s" : ""}.`;
+  if (N.goal === "maintien" || N.goal === "endurance") return `Poids stable, plus de muscle et d'énergie d'ici ${left} semaine${left > 1 ? "s" : ""}.`;
   const a = (kg * lo * left) / 100, c = (kg * hi * left) / 100, s = (x) => (x > 0 ? "+" : "−") + f1(Math.abs(x));
   const [x, y] = [a, c].sort((p, q) => Math.abs(p) - Math.abs(q));
-  return `🎯 Objectif : ${s(x)} à ${s(y)} kg d'ici ${left} semaine${left > 1 ? "s" : ""} (${f1(Math.min(Math.abs(lo), Math.abs(hi)))} à ${f1(Math.max(Math.abs(lo), Math.abs(hi)))} % par semaine, le rythme le plus rapide qui reste sain).`;
+  return `Objectif : ${s(x)} à ${s(y)} kg d'ici ${left} semaine${left > 1 ? "s" : ""} (${f1(Math.min(Math.abs(lo), Math.abs(hi)))} à ${f1(Math.max(Math.abs(lo), Math.abs(hi)))} % par semaine, le rythme le plus rapide qui reste sain).`;
 }
 function renderPlanCard() {
   const el = $("#plan-card"); if (!el) return;
@@ -116,7 +116,7 @@ function renderPlanCard() {
   el.innerHTML = `<div class="plan">
     ${miss ? `<p class="hint">Il me manque ${N.miss.join(", ")} pour des calories précises. <button class="link" data-go="view-profile" data-pf="moi">Compléter</button></p>` : ""}
     ${P.review && !P.review.seen ? `<div class="plan-rev"><b>Bilan de la semaine</b>${P.review.lines.map((l) => `<p>${esc(l)}</p>`).join("")}
-      <div class="chips">${P.review.acts.includes("addDay") ? `<button class="chip sm on" data-plan="addDay">➕ Ajouter 1 séance par semaine</button>` : ""}<button class="chip sm" data-plan="seen">👍 Compris</button></div></div>` : ""}
+      <div class="chips">${P.review.acts.includes("addDay") ? `<button class="chip sm on" data-plan="addDay">Ajouter 1 séance par semaine</button>` : ""}<button class="chip sm" data-plan="seen">Compris</button></div></div>` : ""}
   </div>`;
 }
 document.addEventListener("click", (e) => {
@@ -129,7 +129,7 @@ document.addEventListener("click", (e) => {
     store.chat.answers.days = clamp(store.program.days + 1, 1, 6); rebuildProgram();
     if (store.profile.weekGoal) store.profile.weekGoal = store.program.days;
     P.review.seen = true;
-    store.chat.log.push({ who: "bot", text: `C'est fait : ${store.program.days} séances par semaine. Tes calories des jours de séance suivent automatiquement 💪` });
+    store.chat.log.push({ who: "bot", text: `C'est fait : ${store.program.days} séances par semaine. Tes calories des jours de séance suivent automatiquement` });
   }
   save(); renderPlanCard(); if (typeof renderCoachCard === "function") renderCoachCard();
 });
@@ -138,7 +138,7 @@ document.addEventListener("click", (e) => {
 function planAfterSession(kcal) {
   const n = nutriSt(); if (!n.start) return "";
   const N = needs();
-  const t = `🍽️ Tu as brûlé environ ${nf(kcal)} kcal. Aujourd'hui : ${nf(N.kcal)} kcal et ${N.prot} g de protéines. Prends un repas avec des protéines dans les 2 heures pour bien récupérer.`;
+  const t = `Tu as brûlé environ ${nf(kcal)} kcal. Aujourd'hui : ${nf(N.kcal)} kcal et ${N.prot} g de protéines. Prends un repas avec des protéines dans les 2 heures pour bien récupérer.`;
   n.chat.push({ who: "bot", text: t }); save();
   return t;
 }

@@ -110,7 +110,7 @@ function muscleCardHTML() {
 function redrawMuscles() { const c = $("#m-card"); if (c) c.outerHTML = muscleCardHTML(); }
 
 /* ================= SOMMEIL ET FORME DU JOUR ================= */
-const MOODS = [null, { e: "😫", n: "Épuisé", v: 0 }, { e: "😕", n: "Fatigué", v: 30 }, { e: "🙂", n: "Bien", v: 80 }, { e: "🤩", n: "Au top", v: 100 }];
+const MOODS = [null, { n: "Épuisé", v: 0 }, { n: "Fatigué", v: 30 }, { n: "Bien", v: 80 }, { n: "Au top", v: 100 }];
 const formeSt = () => (store.forme = store.forme || {});
 const sleepNeed = () => (store.profile.age && store.profile.age < 18 ? 8 : 7);
 const hTxt = (h) => `${Math.floor(h)} h${h % 1 ? " 30" : ""}`;
@@ -140,24 +140,26 @@ const FORME_TXT = {
 };
 function formeMsg() {
   const s = formeScore(); if (!s) return "";
-  return `🔋 Ta forme est à <b>${s.v} %</b> : ` + (s.lvl === "rest" ? "le repos est le meilleur choix aujourd'hui. Si tu veux bouger, la séance est allégée." : "j'ai raccourci et adouci ta séance d'aujourd'hui.");
+  return `Ta forme est à <b>${s.v} %</b> : ` + (s.lvl === "rest" ? "le repos est le meilleur choix aujourd'hui. Si tu veux bouger, la séance est allégée." : "j'ai raccourci et adouci ta séance d'aujourd'hui.");
 }
-let formeEdit = false, formeOpen = false, sleepDraft = null;
-const formeRow = (icon, small, txt) => `<button class="row" data-forme-open aria-expanded="${formeOpen}">${icon}<span><small>${small}</small><b>${txt}</b></span>${ic("chev", "row-c")}</button>`;
-function formeCardHTML() {
+let formeEdit = false, sleepDraft = null;
+const formeCol = (s) => (s.lvl === "top" ? "var(--m1)" : s.lvl === "ok" ? "var(--m2)" : "var(--m3)");
+/* contenu du panneau « Forme du jour » */
+function formeSheetHTML() {
   const s = formeScore();
-  if (!formeOpen) return s ? formeRow(ic("moon"), "Ma forme du jour", `${FORME_TXT[s.lvl][0]} · ${s.v} %`) : formeRow(ic("moon"), "Ma forme du jour", "Comment te sens-tu ?");
   if (!s || formeEdit) {
     if (sleepDraft == null) { const p = nights(30).filter((n) => n.h != null).slice(-1)[0]; sleepDraft = p ? p.h : 7.5; }
-    return `${formeRow(ic("moon"), "Ma forme du jour", "Comment te sens-tu ?")}<div class="f-card">
-      <div class="f-sleep"><span>Combien d'heures as-tu dormi ?</span><div><button data-sl="-0.5" aria-label="Moins">${ic("minus")}</button><b id="f-h">${hTxt(sleepDraft)}</b><button data-sl="0.5" aria-label="Plus">${ic("plus")}</button></div></div>
-      <div class="f-moods">${MOODS.slice(1).map((m, i) => `<button class="${s && s.x.f === i + 1 ? "on" : ""}" data-mood="${i + 1}"><span>${m.e}</span>${m.n}</button>`).join("")}</div></div>`;
+    return `<p class="hint">Deux réponses suffisent : le coach adapte ta séance si tu es fatigué.</p>
+      <div class="f-sleep"><span>Sommeil cette nuit</span><div><button data-sl="-0.5" aria-label="Moins">${ic("minus")}</button><b id="f-h">${hTxt(sleepDraft)}</b><button data-sl="0.5" aria-label="Plus">${ic("plus")}</button></div></div>
+      <p class="label">Comment te sens-tu ?</p>
+      <div class="f-moods">${MOODS.slice(1).map((m, i) => `<button class="${s && s.x.f === i + 1 ? "on" : ""}" data-mood="${i + 1}">${ic("mood" + (i + 1))}${m.n}</button>`).join("")}</div>`;
   }
-  const [t, d] = FORME_TXT[s.lvl], col = s.lvl === "top" ? "var(--m1)" : s.lvl === "ok" ? "var(--m2)" : "var(--m3)", R = 26, L = 2 * Math.PI * R, low = s.v < 50;
-  return `${formeRow(ic("moon"), "Ma forme du jour", `${t} · ${s.v} %`)}<div class="f-card f-done"><div class="f-ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-opacity=".18" stroke-width="6"/><circle cx="32" cy="32" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - s.v / 100)}" transform="rotate(-90 32 32)"/></svg><b>${s.v}</b></div>
-    <div class="f-txt"><p>${low && s.x.full ? "Tu as choisi de garder ta séance normale. Arrête-toi si ça ne va pas." : d}</p></div>
-    <div class="f-foot"><span>${ic("moon")} ${hTxt(s.x.h)}</span><span>${MOODS[s.x.f].e} ${MOODS[s.x.f].n}</span><button data-forme-edit>Modifier</button></div>
-    <div class="f-acts"><button class="chip sm" data-mview>Voir mes muscles</button>${low ? `<button class="chip sm" data-forme-full>${s.x.full ? "Alléger ma séance" : "Garder ma séance normale"}</button>` : ""}</div></div>`;
+  const [t, d] = FORME_TXT[s.lvl], low = s.v < 50;
+  return `<div class="f-res"><span class="t-dial">${dial(s.v / 100, formeCol(s), { n: 60, size: 200, len: 13, sw: 2.4 })}<b>${s.v}</b></span>
+    <h4>${t}</h4><p>${low && s.x.full ? "Tu as choisi de garder ta séance normale. Arrête-toi si ça ne va pas." : d}</p></div>
+    ${spec([[hTxt(s.x.h), "Sommeil"], [MOODS[s.x.f].n, "Ressenti"], [`${Math.round(s.mus)}<em>%</em>`, "Muscles prêts"]])}
+    ${low ? `<button class="btn-small wide" data-forme-full>${s.x.full ? "Alléger ma séance" : "Garder ma séance normale"}</button>` : ""}
+    <div class="x-actions"><button class="btn-small ghost" data-forme-edit>Modifier</button><button class="btn-small ghost" data-mview>Mes muscles</button></div>`;
 }
 /* Progrès : sommeil des 14 derniers jours */
 function sleepCardHTML() {
@@ -171,7 +173,7 @@ function sleepCardHTML() {
 function sleepReview(a, b) {
   const v = Object.entries(formeSt()).filter(([k]) => k >= dayKey(a) && k < dayKey(b)).map(([, x]) => x); if (v.length < 3) return "";
   const avg = avgSleep(v), bad = v.filter((x) => x.f <= 2).length;
-  return `😴 Sommeil : ${f1(avg)} h par nuit en moyenne.` + (avg < sleepNeed() ? ` C'est peu pour bien récupérer : essaie de te coucher 30 minutes plus tôt.` : " C'est bien pour récupérer.") + (bad >= 3 ? ` Tu t'es senti fatigué ${bad} jours : pense à prendre un vrai jour de repos.` : "");
+  return `Sommeil : ${f1(avg)} h par nuit en moyenne.` + (avg < sleepNeed() ? ` C'est peu pour bien récupérer : essaie de te coucher 30 minutes plus tôt.` : " C'est bien pour récupérer.") + (bad >= 3 ? ` Tu t'es senti fatigué ${bad} jours : pense à prendre un vrai jour de repos.` : "");
 }
 /* réponses du coach */
 function formeAnswer(t) {
@@ -182,7 +184,7 @@ function formeAnswer(t) {
   }
   if (/\b(ma forme|suis je en forme|mon sommeil|combien.{0,20}(j ai|ai je) dormi)\b/.test(t)) {
     const s = formeScore(), avg = avgSleep(nights(7));
-    if (!s) return ["Réponds aux deux questions « Ma forme du jour » dans Aujourd'hui, et je te dirai où tu en es 🔋"];
+    if (!s) return ["Réponds aux deux questions du bouton + › Forme, et je te dirai où tu en es"];
     return [`Ta forme du jour est à ${s.v} % : ${FORME_TXT[s.lvl][0].toLowerCase()}. Tu dors ${f1(avg)} h en moyenne sur les 7 derniers jours. ${s.x.full ? "" : FORME_TXT[s.lvl][1]}`.trim()];
   }
   return null;
@@ -201,14 +203,12 @@ document.addEventListener("click", (e) => {
     store.homeMode = "libre"; store.today = { date: dayKey(), focus: b.dataset.mtrain, duration: store.duration };
     save(); showView("view-home"); return toastMsg("Séance libre prête");
   }
-  if (at("[data-mview]")) { progTab = "corps"; showView("view-history"); const c = $("#m-card"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 16); return; }
+  if (at("[data-mview]")) { closeSheets(); progTab = "corps"; showView("view-history"); const c = $("#m-card"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 16); return; }
   if ((b = at("[data-sl]"))) { sleepDraft = clamp(sleepDraft + +b.dataset.sl, 0, 14); $("#f-h").textContent = hTxt(sleepDraft); return; }
-  if (at("[data-forme-open]")) { formeOpen = !formeOpen; formeEdit = false; return renderToday(); }
   if (at("[data-forme-edit]")) { formeEdit = true; sleepDraft = formeSt()[dayKey()].h; return renderToday(); }
   if ((b = at("[data-mood]"))) {
     formeSt()[dayKey()] = { h: sleepDraft, f: +b.dataset.mood };
-    formeEdit = false; sleepDraft = null; save(); renderToday();
-    return animateRings($(".f-card"));
+    formeEdit = false; sleepDraft = null; save(); return renderToday();
   }
   if (at("[data-forme-full]")) { const x = formeSt()[dayKey()]; x.full = !x.full; save(); renderToday(); toastMsg(x.full ? "Séance normale gardée" : "Séance allégée"); }
 });

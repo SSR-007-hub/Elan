@@ -63,14 +63,14 @@ const Sante = (() => {
   function html() {
     const s = st();
     if (!native) return ""; // seulement dans l'appli iPhone
-    if (!s.on) return `<section class="card-p"><h3>❤️ App Santé</h3><p class="hint">Connecte Élan à l'app Santé : tes séances y sont enregistrées comme entraînements, avec l'eau et ton poids. Élan récupère aussi ton poids, ta taille, ton âge et tes pas.</p>
-      ${s.err ? `<p class="hint warn">${esc(s.err)}</p>` : ""}<button class="btn-small" id="hk-connect">❤️ Connecter l'app Santé</button></section>`;
+    if (!s.on) return `<section class="card-p"><h3>App Santé</h3><p class="hint">Connecte Élan à l'app Santé : tes séances y sont enregistrées comme entraînements, avec l'eau et ton poids. Élan récupère aussi ton poids, ta taille, ton âge et tes pas.</p>
+      ${s.err ? `<p class="hint warn">${esc(s.err)}</p>` : ""}<button class="btn-small" id="hk-connect">Connecter l'app Santé</button></section>`;
     const t = s.today && s.today.d === dayKey() ? s.today : null;
     const tg = (k, n) => `<label class="hk-t"><span>${n}</span><input type="checkbox" data-hk="${k}" ${s[k] ? "checked" : ""}></label>`;
-    return `<section class="card-p"><div class="cp-h"><h3>❤️ App Santé</h3><span class="ok-dot">Connectée</span></div>
+    return `<section class="card-p"><div class="cp-h"><h3>App Santé</h3><span class="ok-dot">Connectée</span></div>
       ${t ? `<div class="hk-today"><div><b>${(t.steps || 0).toLocaleString("fr-FR")}</b><span>pas aujourd'hui</span></div><div><b>${t.activeKcal || 0}</b><span>kcal actives</span></div></div>` : ""}
-      <p class="label">Envoyer à Santé</p>${tg("workouts", "🏋️ Mes séances")}${tg("water", "💧 L'eau que je bois")}${tg("weight", "⚖️ Mon poids")}
-      <button class="btn-small ghost" id="hk-sync">🔄 Récupérer mes données Santé</button>
+      <p class="label">Envoyer à Santé</p>${tg("workouts", "Mes séances")}${tg("water", "L'eau que je bois")}${tg("weight", "Mon poids")}
+      <button class="btn-small ghost" id="hk-sync">Récupérer mes données Santé</button>
       <p class="hint">Pour retirer des autorisations : app Santé → ton profil → Apps → Élan.</p></section>`;
   }
   document.addEventListener("click", async (e) => {

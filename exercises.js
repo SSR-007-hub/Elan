@@ -525,24 +525,24 @@ EXERCISES.push(
 
 /* ---------- Matériel et styles d'entraînement ---------- */
 const EQUIPMENT = [
-  { id: "halteres", name: "Haltères", emoji: "🏋️", weights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22.5, 25, 30], pair: true },
-  { id: "kettlebell", name: "Kettlebell", emoji: "🔔", weights: [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32] },
-  { id: "barbell", name: "Barre + disques", emoji: "🏋️‍♂️", weights: [10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100] },
-  { id: "medball", name: "Médecine-ball", emoji: "🏐", weights: [1, 2, 3, 4, 5, 6, 8, 10] },
-  { id: "gilet", name: "Gilet lesté", emoji: "🦺", weights: [3, 5, 8, 10, 15, 20] },
-  { id: "chevilles", name: "Lests de chevilles", emoji: "🦶", weights: [0.5, 1, 1.5, 2, 3, 5] },
-  { id: "elastique", name: "Élastique long", emoji: "➰" },
-  { id: "minibande", name: "Mini-bande", emoji: "⭕" },
-  { id: "trx", name: "Sangles TRX", emoji: "🪢" },
-  { id: "barre", name: "Barre de traction", emoji: "🚪" },
-  { id: "poignees", name: "Poignées / planche de pompes", emoji: "✊" },
-  { id: "roue", name: "Roue abdo", emoji: "🛞" },
-  { id: "swissball", name: "Swiss ball", emoji: "⚪" },
-  { id: "step", name: "Step", emoji: "📶" },
-  { id: "corde", name: "Corde à sauter", emoji: "➿" },
-  { id: "banc", name: "Chaise", emoji: "🪑" },
-  { id: "bancmuscu", name: "Banc de musculation", emoji: "🛋️" },
-  { id: "rouleau", name: "Rouleau de massage", emoji: "🌀" },
+  { id: "halteres", name: "Haltères", emoji: "", weights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22.5, 25, 30], pair: true },
+  { id: "kettlebell", name: "Kettlebell", emoji: "", weights: [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32] },
+  { id: "barbell", name: "Barre + disques", emoji: "", weights: [10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100] },
+  { id: "medball", name: "Médecine-ball", emoji: "", weights: [1, 2, 3, 4, 5, 6, 8, 10] },
+  { id: "gilet", name: "Gilet lesté", emoji: "", weights: [3, 5, 8, 10, 15, 20] },
+  { id: "chevilles", name: "Lests de chevilles", emoji: "", weights: [0.5, 1, 1.5, 2, 3, 5] },
+  { id: "elastique", name: "Élastique long", emoji: "" },
+  { id: "minibande", name: "Mini-bande", emoji: "" },
+  { id: "trx", name: "Sangles TRX", emoji: "" },
+  { id: "barre", name: "Barre de traction", emoji: "" },
+  { id: "poignees", name: "Poignées / planche de pompes", emoji: "" },
+  { id: "roue", name: "Roue abdo", emoji: "" },
+  { id: "swissball", name: "Swiss ball", emoji: "" },
+  { id: "step", name: "Step", emoji: "" },
+  { id: "corde", name: "Corde à sauter", emoji: "" },
+  { id: "banc", name: "Chaise", emoji: "" },
+  { id: "bancmuscu", name: "Banc de musculation", emoji: "" },
+  { id: "rouleau", name: "Rouleau de massage", emoji: "" },
 ];
 /* Gilet lesté et lests de chevilles : ils rendent plus durs ces exercices au poids du corps */
 const VEST_IDS = ["squat", "lunge", "pushup", "jumpsquat", "sumo", "sidelunge", "calves", "plank", "pullup", "dips", "stepup", "bulgarian", "pistol", "bridge", "hipthrust", "handlepush", "deadhang"];
@@ -691,11 +691,11 @@ EXERCISES.push(...MORE.map(([id, name, parts, tempo, diff, disc, , muscles, tips
 })));
 
 const STYLES = [
-  { id: "pdc", name: "Poids du corps", emoji: "🤸" },
-  { id: "calis", name: "Callisthénie", emoji: "🧗" },
-  { id: "pilates", name: "Pilates", emoji: "🧘" },
-  { id: "muscu", name: "Muscu avec matériel", emoji: "🏋️" },
-  { id: "hiit", name: "HIIT / cardio", emoji: "⚡" },
+  { id: "pdc", name: "Poids du corps", emoji: "" },
+  { id: "calis", name: "Callisthénie", emoji: "" },
+  { id: "pilates", name: "Pilates", emoji: "" },
+  { id: "muscu", name: "Muscu avec matériel", emoji: "" },
+  { id: "hiit", name: "HIIT / cardio", emoji: "" },
 ];
 const STYLE_OF = {
   calis: ["pushup", "kneepushup", "pike", "shouldertap", "plank", "climber", "burpee", "jumpsquat", "squat", "lunge", "legraise", "situp", "updown", "superman", "sideplank", "hollow", "pistol", "pullup", "hangknee", "dips", "lsit", "handlepush", "abwheel", "bulgarian"],

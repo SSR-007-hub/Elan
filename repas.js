@@ -6,10 +6,10 @@ const dietSt = () => {
   return store.diet;
 };
 const SLOTS = [
-  { id: "matin", m: "matin", n: "Petit-déjeuner", emo: "☀️", share: 0.25 },
-  { id: "midi", m: "repas", n: "Déjeuner", emo: "🕛", share: 0.35 },
-  { id: "gouter", m: "collation", n: "Collation", emo: "🍏", share: 0.1 },
-  { id: "soir", m: "repas", n: "Dîner", emo: "🌙", share: 0.3 },
+  { id: "matin", m: "matin", n: "Petit-déjeuner", emo: "", share: 0.25 },
+  { id: "midi", m: "repas", n: "Déjeuner", emo: "", share: 0.35 },
+  { id: "gouter", m: "collation", n: "Collation", emo: "", share: 0.1 },
+  { id: "soir", m: "repas", n: "Dîner", emo: "", share: 0.3 },
 ];
 /* ---------- recettes permises ---------- */
 function banned() {
@@ -103,20 +103,21 @@ function menusHTML() {
   const tip = N.train ? "Plus de féculents, et des protéines dans les 2 h après ta séance." : "Un peu moins de féculents, beaucoup de légumes.";
   return `
   <div class="day-pick">${Array.from({ length: 7 }, (_, o) => { const x = dayDate(o); return `<button class="${o === menuOff ? "on" : ""}" data-moff="${o}"><small>${o ? x.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "") : "Auj."}</small><b>${x.getDate()}</b></button>`; }).join("")}</div>
-  <section class="card-p menu-sum">
-    <p class="ms-l"><b>${kf(Math.round(tot.k / 10) * 10)}</b> kcal <b>${Math.round(tot.p)}</b> g de protéines</p>
-    ${menuOff === 0 ? `<div class="seg day-seg"><button class="${N.train ? "on" : ""}" data-day="1">Jour de séance</button><button class="${N.train ? "" : "on"}" data-day="0">Jour de repos</button></div>` : ""}
+  <section class="pan menu-sum">
+    ${spec([[`${kf(Math.round(tot.k / 10) * 10)}<em>kcal</em>`, "Menu du jour"], [`${Math.round(tot.p)}<em>g</em>`, "Protéines"], [menu.filter((m) => m.r).length, "Repas"]])}
+    ${menuOff === 0 ? `<div class="sw day-seg"><button class="${N.train ? "on" : ""}" data-day="1">Jour de séance</button><button class="${N.train ? "" : "on"}" data-day="0">Jour de repos</button></div>` : ""}
     <p class="hint">${tip}${d.type !== Object.keys(DIETS)[0] || d.excl.length ? ` Menu adapté : ${[d.type !== Object.keys(DIETS)[0] && DIETS[d.type].n, ...d.excl.map((x) => EXCLUDES[x])].filter(Boolean).join(", ").toLowerCase()}.` : ""}</p>
     ${N.miss.length ? `<p class="hint warn">Calcul approximatif : ajoute ton ${N.miss.join(", ")} dans le Profil pour qu'il soit plus juste. <button class="link" data-go="view-profile" data-pf="moi">Compléter</button></p>` : ""}
     ${N.minor ? `<p class="hint">Avant 18 ans, on ne propose pas de régime pour maigrir : ton corps a besoin de toute son énergie pour grandir.</p>` : ""}
   </section>
-  ${nt.start ? "" : `<section class="card-p d-rows"><button class="row" id="go-diet">${ic("spark")}<span><small>Aller plus loin</small><b>Créer mon plan alimentaire</b></span>${ic("chev", "row-c")}</button></section>`}
-  <div class="card-p meal-list">${menu.map((m) => mealCard(m, dk)).join("")}</div>
+  ${nt.start ? "" : `<button class="note" id="go-diet">${ic("target")}<span>Créer mon plan alimentaire avec le coach</span>${ic("chev")}</button>`}
+  <div class="pan meal-list">${menu.map((m) => mealCard(m, dk)).join("")}</div>
+  ${nt.start ? nutriCardHTML() : ""}
   <p class="hint disc">Estimations pour une personne en bonne santé, pas un avis médical. En cas de maladie, de grossesse, de troubles alimentaires ou de doute, vois un médecin ou un diététicien.</p>`;
 }
 function mealCard(m, dk) {
-  if (!m.r) return `<div class="meal empty"><span class="m-slot">${m.s.emo} ${m.s.n}</span><p class="hint">Aucune recette ne correspond à tes réglages.</p></div>`;
-  return `<div class="meal" data-meal="${dk}|${m.s.id}"><span class="m-emo">${m.r.emo}</span><div class="m-main"><span class="m-slot">${m.s.n}</span><b>${esc(m.r.n)}</b>
+  if (!m.r) return `<div class="meal empty"><span class="m-slot">${m.s.n}</span><p class="hint">Aucune recette ne correspond à tes réglages.</p></div>`;
+  return `<div class="meal" data-meal="${dk}|${m.s.id}">${foodIc(m.r.emo)}<div class="m-main"><span class="m-slot">${m.s.n}</span><b>${esc(m.r.n)}</b>
     <span class="meta">${Math.round(m.mac.k / 10) * 10} kcal · ${m.r.min} min</span></div>
     ${dk === dayKey() ? (jAteMenu(dk, m.s.id) ? `<span class="m-ate">${ic("check")}</span>` : "") : ""}<button class="m-roll" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">${ic("shuffle")}</button></div>`;
 }
@@ -129,7 +130,7 @@ function shopHTML() {
   return `<div class="cp-h"><div class="chips">${[1, 3, 7].map((n) => `<button class="chip sm ${n === days ? "on" : ""}" data-days="${n}">${n === 1 ? "Aujourd'hui" : n + " jours"}</button>`).join("")}</div>
     <button class="gear-btn" id="shop-clear" aria-label="Tout décocher">${ic("restart")}</button></div>
     <p class="hint">${left} article${left > 1 ? "s" : ""} à acheter pour ${days === 1 ? "aujourd'hui" : `les ${days} prochains jours`}. Riz, pâtes et légumineuses : poids sec.</p>
-    ${groups.map(([a, ids]) => `<section class="card-p shop"><h3>${AISLES[a]}</h3>${ids.map((id) => `<label class="sh ${ck[id] ? "done" : ""}"><input type="checkbox" data-ck="${id}" ${ck[id] ? "checked" : ""}><span>${FOODS[id].n}</span><b>${qty(id, tot[id], true)}</b></label>`).join("")}</section>`).join("")}`;
+    ${groups.map(([a, ids]) => `<section class="pan shop"><h3>${AISLES[a]}</h3>${ids.map((id) => `<label class="sh ${ck[id] ? "done" : ""}"><input type="checkbox" data-ck="${id}" ${ck[id] ? "checked" : ""}><span>${FOODS[id].n}</span><b>${qty(id, tot[id], true)}</b></label>`).join("")}</section>`).join("")}`;
 }
 
 /* ---------- fiche recette ---------- */
@@ -139,9 +140,9 @@ function openRecipe(key) {
   if (!m || !m.r) return;
   openMeal = key;
   const r = m.r;
-  $("#r-emo").textContent = r.emo;
+  $("#r-emo").innerHTML = foodIc(r.emo);
   $("#r-name").textContent = r.n;
-  $("#r-meta").innerHTML = `${m.s.emo} ${m.s.n} · ⏱ ${r.min} min · <b>${Math.round(m.mac.k / 10) * 10} kcal</b>`;
+  $("#r-meta").innerHTML = `${m.s.n} · ${r.min} min · <b>${Math.round(m.mac.k / 10) * 10} kcal</b>`;
   $("#r-mac").innerHTML = [["Protéines", m.mac.p], ["Glucides", m.mac.c], ["Lipides", m.mac.f]].map(([n, v]) => `<div><b>${Math.round(v)} g</b><span>${n}</span></div>`).join("");
   $("#r-ing").innerHTML = Object.entries(m.ing).map(([id, q]) => `<li><span>${FOODS[id].n.replace(/ \(.*\)$/, "")}</span><b>${qty(id, q * m.f)}</b></li>`).join("");
   $("#r-steps").innerHTML = r.e.map((s) => `<li>${esc(s)}</li>`).join("");
@@ -153,11 +154,11 @@ function rollMeal(key) { store.meals.rolls[key] = (store.meals.rolls[key] || 0) 
 /* ---------- réglages ---------- */
 function renderDiet() {
   const d = dietSt(), N = needs();
-  $("#d-type").innerHTML = Object.entries(DIETS).map(([k, x]) => `<button class="chip ${d.type === k ? "on" : ""}" data-ty="${k}">${x.emo} ${x.n}</button>`).join("");
+  $("#d-type").innerHTML = Object.entries(DIETS).map(([k, x]) => `<button class="chip ${d.type === k ? "on" : ""}" data-ty="${k}">${x.n}</button>`).join("");
   $("#d-excl").innerHTML = Object.entries(EXCLUDES).map(([k, n]) => `<button class="chip sm ${d.excl.includes(k) ? "on" : ""}" data-ex="${k}">${n}</button>`).join("");
-  $("#d-goal").innerHTML = Object.entries(NUTRI).map(([k, x]) => `<button class="chip ${N.goal === k ? "on" : ""}" data-go2="${k}">${x.emo} ${x.n}</button>`).join("");
+  $("#d-goal").innerHTML = Object.entries(NUTRI).map(([k, x]) => `<button class="chip ${N.goal === k ? "on" : ""}" data-go2="${k}">${x.n}</button>`).join("");
   $("#d-meals").innerHTML = [3, 4].map((k) => `<button class="chip ${nutriSt().meals === k ? "on" : ""}" data-ml="${k}">${k === 3 ? "3 repas" : "3 repas + collation"}</button>`).join("");
-  $("#d-sex").innerHTML = [["f", "👩 Femme"], ["h", "👨 Homme"]].map(([k, n]) => `<button class="chip ${store.profile.sex === k ? "on" : ""}" data-sx="${k}">${n}</button>`).join("");
+  $("#d-sex").innerHTML = [["f", "Femme"], ["h", "Homme"]].map(([k, n]) => `<button class="chip ${store.profile.sex === k ? "on" : ""}" data-sx="${k}">${n}</button>`).join("");
   const p = store.profile, last = (p.body || []).slice(-1)[0];
   $("#d-body").innerHTML = `${p.age ? p.age + " ans" : "âge ?"} · ${p.height ? p.height + " cm" : "taille ?"} · ${last ? nb(last.kg) + " kg" : "poids ?"} · ${weekGoal()} séance${weekGoal() > 1 ? "s" : ""}/semaine`;
 }
