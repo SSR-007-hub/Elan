@@ -39,34 +39,30 @@ function journalHTML() {
   const dk = dayKey(d), N = needs(dk), T = jTotals(dk), left = N.kcal - T.k;
   const label = jOff === 0 ? "Aujourd'hui" : jOff === -1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" });
   const pct = Math.min(1, T.k / N.kcal), over = left < 0;
-  const bar = (v, max, lab, col) => `<div class="mac"><div class="mac-h"><span>${lab}</span><b>${r0(v)} / ${max} g</b></div><div class="mac-t"><div style="width:${Math.min(100, (v / max) * 100)}%;background:${col}"></div></div></div>`;
+  const bar = (v, max, lab, col) => `<div class="mac"><div class="mac-h"><span>${lab}</span><b>${r0(v)}<small> / ${max} g</small></b></div><div class="mac-t"><div style="width:${Math.min(100, (v / max) * 100)}%;background:${col}"></div></div></div>`;
   const menu = dayMenu(dk);
   const slots = slotsOf().map((s) => {
     const items = jDay(dk).filter((x) => x.slot === s.id), sk = items.reduce((a, x) => a + x.k, 0);
     const m = menu.find((x) => x.s.id === s.id);
-    const sug = m && m.r && !jAteMenu(dk, s.id) ? `<div class="j-sug"><span><small>Conseillé</small>${esc(m.r.n)} · ${kf(m.mac.k)} kcal</span><button class="chip sm on" data-eat="${dk}|${s.id}">Mangé</button></div>` : "";
+    const sug = !items.length && m && m.r ? `<div class="j-sug"><span><small>Idée · ${kf(m.mac.k)} kcal</small>${esc(m.r.n)}</span><button class="eat-btn" data-eat="${dk}|${s.id}" aria-label="Je l'ai mangé">${ic("check")}</button></div>` : "";
     return `<section class="j-slot">
-      <div class="j-sh"><b>${s.emo} ${s.n}</b><span>${sk ? kf(sk) + " kcal" : ""}</span></div>
-      ${items.map((x) => `<div class="j-it"><span class="j-e">${x.emo || "🍽️"}</span><div><b>${esc(x.n)}</b><small>${esc(x.q || "")} · ${r0(x.p)} g prot.</small></div><span class="j-k">${kf(x.k)}</span><button class="j-x" data-jdel="${dk}|${x.id}" aria-label="Retirer">✕</button></div>`).join("")}
+      <div class="j-sh"><b>${s.n}</b><span>${sk ? kf(sk) + " kcal" : ""}</span><button class="j-plus" data-jadd="${dk}|${s.id}" aria-label="Ajouter un aliment : ${s.n}">${ic("plus")}</button></div>
+      ${items.map((x) => `<div class="j-it"><span class="j-e">${x.emo || "🍽️"}</span><div><b>${esc(x.n)}</b><small>${esc(x.q || "")} · ${r0(x.p)} g prot.</small></div><span class="j-k">${kf(x.k)}</span><button class="j-x" data-jdel="${dk}|${x.id}" aria-label="Retirer">${ic("close")}</button></div>`).join("")}
       ${sug}
-      <button class="j-add" data-jadd="${dk}|${s.id}">${ic("plus")} Ajouter un aliment</button>
     </section>`;
   }).join("");
   const w = store.meals.water[dk] || 0, glasses = Math.ceil((N.water * 1000) / 250);
   return `
   <div class="j-nav"><button data-joff="-1" aria-label="Jour précédent">‹</button><b>${label[0].toUpperCase() + label.slice(1)}</b><button data-joff="1" ${jOff >= 0 ? "disabled" : ""} aria-label="Jour suivant">›</button></div>
   <section class="card-p j-sum">
-    <div class="j-top"><div><b>${kf(T.k)}</b><small>mangées</small></div>
-      <div class="j-ring">${ringSVG([{ v: pct, col: over ? "#ff5a6e" : "var(--kcal)" }], 132, 12)}<div class="j-rc"><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
-      <div><b>${kf(N.kcal)}</b><small>objectif</small></div></div>
-    ${N.burned ? `<p class="hint j-burn">${ic("flame")} ${kf(N.burned)} kcal brûlées, déjà ajoutées à ton objectif</p>` : ""}
-    ${bar(T.p, N.prot, "Protéines", "var(--prot)")}${bar(T.c, N.carb, "Glucides", "var(--carb)")}${bar(T.f, N.fat, "Lipides", "var(--fat)")}
+    <div class="j-ring">${ringSVG([{ v: pct, col: over ? "#ff5a6e" : "var(--kcal)" }], 132, 12)}<div class="j-rc"><b>${kf(Math.abs(left))}</b><span>${over ? "kcal en trop" : "kcal restantes"}</span></div></div>
+    <p class="j-eq">${kf(T.k)} mangées sur ${kf(N.kcal)}${N.burned ? ` · ${kf(N.burned)} brûlées` : ""}</p>
+    <div class="j-macs">${bar(T.p, N.prot, "Protéines", "var(--prot)")}${bar(T.c, N.carb, "Glucides", "var(--carb)")}${bar(T.f, N.fat, "Lipides", "var(--fat)")}</div>
   </section>
-  ${slots}
-  <section class="card-p"><div class="cp-h"><h3>${ib("drop", "var(--water)")} Eau</h3><b class="big-p">${nb(Math.round(w * 0.25 * 100) / 100)} / ${nb(N.water)} L</b></div>
-    <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button class="glass ${i < w ? "on" : ""}" data-w="${i + 1}" data-wdk="${dk}" aria-label="${i + 1} verre${i ? "s" : ""}">${ic("drop")}</button>`).join("")}</div>
-    <p class="hint">Un verre = 25 cl.</p></section>
-  <p class="hint disc">Valeurs indicatives. Les produits en ligne viennent d'Open Food Facts, une base collaborative gratuite : vérifie l'étiquette en cas de doute.</p>`;
+  <section class="card-p j-slots">${slots}</section>
+  <section class="card-p"><div class="cp-h"><h3>Eau</h3><b class="big-p">${nb(Math.round(w * 0.25 * 100) / 100)} / ${nb(N.water)} L</b></div>
+    <div class="glasses">${Array.from({ length: glasses }, (_, i) => `<button class="glass ${i < w ? "on" : ""}" data-w="${i + 1}" data-wdk="${dk}" aria-label="${i + 1} verre${i ? "s" : ""}">${ic("drop")}</button>`).join("")}</div></section>
+  <p class="hint disc">Valeurs indicatives. Produits : Open Food Facts.</p>`;
 }
 
 /* anneaux (réutilisés par le tableau de bord) */

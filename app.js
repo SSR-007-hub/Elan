@@ -331,14 +331,14 @@ function weekStart() {
 }
 function renderHome() {
   const mode = homeMode();
-  $$("#home-seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
   const pr0 = store.program, noProg = mode === "program" && (!pr0 || pr0.done >= pr0.sessions.length);
   $("#no-prog").hidden = !noProg; $("#coach-msg").hidden = noProg;
-  ["#today-card", "#plan", "#plan-title"].forEach((s) => ($(s).hidden = noProg));
-  $("#no-prog").innerHTML = noProg ? (pr0 ? `<h2>Programme terminé 🎉</h2><p class="sub">Bravo ! Demande au coach un nouveau programme, ou fais une séance libre.</p><button class="btn-primary big" data-go="view-coach">💬 Nouveau programme</button>`
-    : `<h2>Pas encore de programme</h2><p class="sub">Explique ton objectif au coach : il te crée un programme sur plusieurs semaines, qui s'adapte à ton ressenti.</p><button class="btn-primary big" data-go="view-coach">💬 Créer mon programme</button>`) : "";
-  $("#prog-mini").innerHTML = mode === "program" && pr0 && !noProg ? progMini(pr0) : "";
-  $("#btn-custom").innerHTML = mode === "program" ? `${ic("calendar")}Tout le programme` : `${ic("sliders")}Personnaliser`;
+  ["#today-card", "#home-acts", "#plan", "#plan-title"].forEach((s) => ($(s).hidden = noProg));
+  $("#no-prog").innerHTML = noProg ? (pr0 ? `<h2>Programme terminé 🎉</h2><p class="sub">Bravo ! Demande au coach un nouveau programme, ou fais une séance libre.</p><button class="btn-primary big" data-go="view-coach">Nouveau programme</button><button class="btn-link" data-mode="libre">Faire une séance libre</button>`
+    : `<h2>Pas encore de programme</h2><p class="sub">Explique ton objectif au coach : il te crée un programme sur plusieurs semaines, qui s'adapte à ton ressenti.</p><button class="btn-primary big" data-go="view-coach">Créer mon programme</button><button class="btn-link" data-mode="libre">Faire une séance libre</button>`) : "";
+  $("#home-acts").innerHTML = `<button id="btn-shuffle">${ic("shuffle")}Autre séance</button>` + (mode === "program"
+    ? `<button data-go="view-coach" data-prog>${ic("calendar")}Programme</button><button data-mode="libre">${ic("spark")}Séance libre</button>`
+    : `<button data-open="sheet-custom">${ic("sliders")}Personnaliser</button><button data-mode="program">${ic("calendar")}Programme</button>`);
   today = makeToday();
   const f = focusOf(today.focus);
   const card = $("#today-card");
@@ -346,11 +346,11 @@ function renderHome() {
 
   const sp = today.spec;
   const pr = store.program;
-  $("#today-tag").textContent = sp.src === "program" ? `Séance ${sp.idx + 1} sur ${pr.sessions.length}` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
+  $("#today-tag").textContent = sp.src === "program" ? `Semaine ${pr.sessions[sp.idx].week} · séance ${sp.idx + 1}/${pr.sessions.length}` : sp.src === "custom" ? "Ta séance perso" : "Séance libre";
   $("#today-title").textContent = f.name;
-  $("#today-sub").textContent = sp.src === "program" ? GOALS[pr.goal].label : f.short;
   const mins = Math.round(today.total / 60);
-  $("#today-pills").innerHTML = `<span class="pill">${ic("clock")}${mins} min</span><span class="pill">${ic("dumbbell")}${today.format === "varie" ? `${today.n} exos` : `${today.n} exos × ${today.rounds}`}</span><span class="pill">${ic("chart")}${LEVELS[today.level - 1]}</span><span class="pill">${today.styles.map((id) => STYLES.find((x) => x.id === id)?.emoji).join("")} ${today.styles.length > 1 ? "Mix" : STYLES.find((x) => x.id === today.styles[0])?.name}${sp.styles ? " (aujourd'hui)" : ""}</span>`;
+  const gear = [...new Set(today.picks.flatMap((e) => e.equip))].map(equipName);
+  $("#today-sub").textContent = [`${mins} min`, `${today.n} exos`, LEVELS[today.level - 1], ...gear.slice(0, 2)].join(" · ");
 
   if (!homeCoach) homeCoach = Coach.create($("#today-coach"));
   homeCoach.setExercise(today.picks[0], f.color);
@@ -393,20 +393,16 @@ function renderHome() {
   }
 }
 
-/* petit résumé du programme sur l'accueil */
-function progMini(pr) {
-  const cur = pr.sessions[pr.done], ws = pr.sessions.map((s, i) => ({ ...s, i })).filter((s) => s.week === cur.week);
-  return `<div class="pm-top"><b>Semaine ${cur.week} sur ${pr.weeks}</b><span>${pr.done}/${pr.sessions.length} séances faites</span></div>
-    <div class="pm-dots">${ws.map((s) => `<span class="dot ${s.i < pr.done ? "done" : s.i === pr.done ? "next" : ""}">${s.i < pr.done ? ic("check") : FOCUS_EMOJI[s.focus]}</span>`).join("")}</div>`;
-}
-$("#home-seg").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { store.homeMode = b.dataset.m; save(); renderHome(); } };
-$("#btn-custom").onclick = () => (homeMode() === "program" ? showView("view-coach") : openSheet("sheet-custom"));
+document.addEventListener("click", (e) => { // programme du coach ou séance libre
+  const b = e.target.closest("[data-mode]"); if (!b) return;
+  store.homeMode = b.dataset.mode; save(); renderHome(); window.scrollTo(0, 0);
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   const inner = e.target.closest("button, input, form, a"); // un bouton dans une carte cliquable garde son action
   if (inner && inner !== b && b.contains(inner)) return;
   if (b.dataset.pf) pfOpen.add(b.dataset.pf); // ouvre directement le bon réglage
-  if (b.dataset.pt) progTab = b.dataset.pt;
+  if ("prog" in b.dataset) { progOpen = true; setCoachMode("sport"); }
   showView(b.dataset.go);
 });
 
@@ -624,13 +620,16 @@ function openExercise(ex) {
 /* ================= Bibliothèque ================= */
 /* Triée par discipline, puis du plus facile au plus dur */
 let libFilter = "all", libDisc = "all", libQ = "";
+let libMore = false; // filtre par zone affiché
 const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 $("#lib-q").oninput = (e) => { libQ = plain(e.target.value.trim()); renderLibrary(); };
 const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement", emoji: "🔥" }, { id: "stretch", name: "Étirements et yoga", emoji: "🙆" }]);
 function renderLibrary() {
   const chip = (on, f, t) => `<button class="chip ${on ? "on" : ""}" data-f="${f}">${t}</button>`;
-  $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Tout") + DISCS.map((d) => chip(libDisc === d.id, d.id, `${d.emoji} ${d.name}`)).join("");
-  $("#lib-filter").innerHTML = chip(libFilter === "all", "all", "Toutes les zones") + FOCUSES.filter((f) => f.id !== "full").map((f) => chip(libFilter === f.id, f.id, `${FOCUS_EMOJI[f.id]} ${f.name}`)).join("") + chip(libFilter === "equip", "equip", "🏋️ Avec matériel");
+  $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Tout") + DISCS.map((d) => chip(libDisc === d.id, d.id, d.name)).join("");
+  $("#lib-filter").hidden = !libMore; $("#lib-more").classList.toggle("on", libMore || libFilter !== "all");
+  $("#lib-more").onclick = () => { libMore = !libMore; if (!libMore) libFilter = "all"; renderLibrary(); };
+  $("#lib-filter").innerHTML = chip(libFilter === "all", "all", "Toutes les zones") + FOCUSES.filter((f) => f.id !== "full").map((f) => chip(libFilter === f.id, f.id, f.name)).join("") + chip(libFilter === "equip", "equip", "Avec matériel");
   $("#lib-disc").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { libDisc = b.dataset.f; renderLibrary(); } };
   $("#lib-filter").onclick = (e) => { const b = e.target.closest("[data-f]"); if (b) { libFilter = b.dataset.f; renderLibrary(); } };
   const inZone = (e) => libFilter === "all" || (libFilter === "equip" ? e.equip.length > 0 : e.parts.includes(libFilter));
@@ -643,7 +642,7 @@ function renderLibrary() {
   let shown = 0;
   // « Toutes » : une section par discipline ; une seule discipline : une section par niveau
   const groups = libDisc === "all"
-    ? DISCS.map((d) => ({ id: d.id, t: `${d.emoji} ${d.name}`, list: EXERCISES.filter((e) => (d.id === "warmup" ? e.disc === "warmup" : inDisc(e, d.id))) }))
+    ? DISCS.map((d) => ({ id: d.id, t: d.name, list: EXERCISES.filter((e) => (d.id === "warmup" ? e.disc === "warmup" : inDisc(e, d.id))) }))
     : libDisc === "warmup" || libDisc === "stretch" ? [{ t: DISCS.find((d) => d.id === libDisc).name, list: EXERCISES.filter((e) => inDisc(e, libDisc)) }]
     : LEVELS.map((l, i) => ({ t: `Niveau ${i + 1} · ${l}`, list: EXERCISES.filter((e) => e.diff === i + 1 && inDisc(e, libDisc)) }));
   groups.forEach((g) => {
@@ -656,8 +655,7 @@ function renderLibrary() {
       shown++;
       const b = document.createElement("button");
       b.className = "lib-card";
-      const eq = ex.equip.length ? `<i class="eq">${ex.equip.map(equipName).join(" · ")}</i>` : "";
-      b.innerHTML = `<div class="stage"></div><b>${esc(ex.name)}</b><span>${esc(ex.muscles)}</span><i class="dif">Niveau ${ex.diff} · ${LEVELS[ex.diff - 1]}</i>${eq}`;
+      b.innerHTML = `<div class="stage"></div><b>${esc(ex.name)}</b><span>${esc(ex.muscles)}</span><i class="dif">${LEVELS[ex.diff - 1]}${ex.equip.length ? " · " + ex.equip.map(equipName).join(", ") : ""}</i>`;
       b.onclick = () => openExercise(ex);
       grid.appendChild(b);
       Coach.create(b.querySelector(".stage"), true).setExercise(ex, focusOf(ex.parts.find((p) => p !== "warmup" && p !== "stretch") || "full").color);
@@ -729,8 +727,8 @@ function startSession(sess) {
   document.body.style.overflow = "hidden";
   if (!playerCoach) playerCoach = Coach.create($("#p-stage"));
   $("#p-stage").style.setProperty("--focus", focusOf(sess.focus).color);
-  $("#p-sound").textContent = TALKS[store.talk].icon;
-  $("#p-play").textContent = "❚❚";
+  $("#p-sound").innerHTML = ic("vol_" + store.talk);
+  $("#p-play").innerHTML = ic("pause");
   setPhase("ready", store.talk === "full" ? 13 : 6);
   const first = sess.steps[0].ex;
   RUN.explained.add(first.id);
@@ -802,7 +800,7 @@ function tick() {
   if (left <= 0) advance(); else render();
 }
 function renderClock() {
-  $("#p-clock").textContent = `⏱ ${mmss(elapsed())} / ~${Math.round(RUN.sess.total / 60)} min`;
+  $("#p-clock").textContent = `${mmss(elapsed())} / ~${Math.round(RUN.sess.total / 60)} min`;
 }
 function render() {
   const left = Math.max(0, (RUN.endAt - Date.now()) / 1000);
@@ -861,7 +859,7 @@ function togglePause() {
   if (!RUN) return;
   if (RUN.running) {
     RUN.running = false; RUN.pausedAt = Date.now(); RUN.remaining = RUN.endAt - Date.now();
-    playerCoach.pause(); $("#p-play").textContent = "▶"; Voice.stop();
+    playerCoach.pause(); $("#p-play").innerHTML = ic("play"); Voice.stop();
     $("#p-badge").dataset.old = $("#p-badge").textContent; $("#p-badge").textContent = "En pause";
     $("#player").classList.add("paused");
     renderClock();
@@ -874,7 +872,7 @@ function unpause() {
   if (!RUN.running) RUN.pausedMs += Date.now() - RUN.pausedAt;
   RUN.running = true;
   $("#player").classList.remove("paused");
-  playerCoach.resume(); $("#p-play").textContent = "❚❚";
+  playerCoach.resume(); $("#p-play").innerHTML = ic("pause");
 }
 function jumpTo(i) {
   if (!RUN) return;
@@ -894,7 +892,7 @@ $("#p-prev").onclick = () => { if (!RUN) return; jumpTo(RUN.phase === "rest" ? R
 $("#p-sound").onclick = () => {
   const order = ["full", "light", "off"];
   store.talk = order[(order.indexOf(store.talk) + 1) % 3]; save();
-  $("#p-sound").textContent = TALKS[store.talk].icon;
+  $("#p-sound").innerHTML = ic("vol_" + store.talk);
   toast({ full: "Le coach t'explique tout", light: "Le coach parle juste un peu", off: "Coach muet (bips seulement)" }[store.talk]);
   if (store.talk === "off") Voice.stop();
 };
@@ -906,7 +904,7 @@ $("#p-close").onclick = () => {
   else if (wasRunning) togglePause();
 };
 $("#btn-start").onclick = () => startSession(today);
-$("#btn-shuffle").onclick = () => { newVariant(); renderHome(); };
+$("#home-acts").onclick = (e) => { if (e.target.closest("#btn-shuffle")) { newVariant(); renderHome(); } };
 
 /* ----- Liste des exercices de la séance (déjà faits / en cours / à venir) ----- */
 function renderStepList() {
@@ -1440,7 +1438,7 @@ function renderCoachCard() {
       <p><b>Format</b> ${store.format === "varie" ? "que des exercices différents" : "en circuit"}</p>
       <p><b>Matériel</b> ${gearSummary()}</p>
       ${av.length ? `<p><b>Évités</b> ${av.join(", ")}</p>` : ""}
-      <p class="hint">Pour changer quelque chose, dis-le-moi dans la discussion.</p>
+      <p class="hint">Pour changer quelque chose, écris-le dans la discussion.</p>
     </div>
   </details>`;
   el.firstElementChild.ontoggle = (e) => { progOpen = e.target.open; };

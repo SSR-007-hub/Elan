@@ -100,26 +100,25 @@ function renderMeals() {
 function menusHTML() {
   const d0 = dayDate(menuOff), dk = dayKey(d0), N = needs(dk), menu = dayMenu(dk), nt = nutriSt(), d = dietSt();
   const tot = menu.reduce((a, m) => { if (m.mac) { a.k += m.mac.k; a.p += m.mac.p; } return a; }, { k: 0, p: 0 });
-  const tip = N.train ? "Jour de séance : plus de féculents. Mange 1 à 2 h avant, puis des protéines dans les 2 h après." : "Jour de repos : un peu moins de féculents, autant de protéines, beaucoup de légumes.";
+  const tip = N.train ? "Plus de féculents, et des protéines dans les 2 h après ta séance." : "Un peu moins de féculents, beaucoup de légumes.";
   return `
   <div class="day-pick">${Array.from({ length: 7 }, (_, o) => { const x = dayDate(o); return `<button class="${o === menuOff ? "on" : ""}" data-moff="${o}"><small>${o ? x.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "") : "Auj."}</small><b>${x.getDate()}</b></button>`; }).join("")}</div>
   <section class="card-p menu-sum">
-    <div class="ms-k"><b>${kf(Math.round(tot.k / 10) * 10)}</b><span>kcal au menu · objectif ${kf(N.kcal)}</span></div>
-    <div class="ms-k"><b>${Math.round(tot.p)} g</b><span>protéines · objectif ${N.prot} g</span></div>
+    <p class="ms-l"><b>${kf(Math.round(tot.k / 10) * 10)}</b> kcal <b>${Math.round(tot.p)}</b> g de protéines</p>
     ${menuOff === 0 ? `<div class="seg day-seg"><button class="${N.train ? "on" : ""}" data-day="1">Jour de séance</button><button class="${N.train ? "" : "on"}" data-day="0">Jour de repos</button></div>` : ""}
     <p class="hint">${tip}${d.type !== Object.keys(DIETS)[0] || d.excl.length ? ` Menu adapté : ${[d.type !== Object.keys(DIETS)[0] && DIETS[d.type].n, ...d.excl.map((x) => EXCLUDES[x])].filter(Boolean).join(", ").toLowerCase()}.` : ""}</p>
     ${N.miss.length ? `<p class="hint warn">Calcul approximatif : ajoute ton ${N.miss.join(", ")} dans le Profil pour qu'il soit plus juste. <button class="link" data-go="view-profile" data-pf="moi">Compléter</button></p>` : ""}
     ${N.minor ? `<p class="hint">Avant 18 ans, on ne propose pas de régime pour maigrir : ton corps a besoin de toute son énergie pour grandir.</p>` : ""}
   </section>
-  ${nt.start ? "" : `<section class="card-p nut-cta"><b>🥗 Pas encore de programme diététique</b><p class="hint">Prise de masse, sèche, perte de poids… Le coach calcule tes calories jour par jour et les ajuste chaque semaine selon ton poids.</p><button class="btn-small" id="go-diet">💬 Créer mon programme avec le coach</button></section>`}
-  <div class="meal-list">${menu.map((m) => mealCard(m, dk)).join("")}</div>
-  <p class="hint disc">Ces chiffres sont des estimations pour une personne en bonne santé, pas un avis médical. En cas de maladie, de grossesse, de troubles alimentaires ou de doute, demande conseil à un médecin ou un diététicien.</p>`;
+  ${nt.start ? "" : `<section class="card-p d-rows"><button class="row" id="go-diet">${ic("spark")}<span><small>Aller plus loin</small><b>Créer mon plan alimentaire</b></span>${ic("chev", "row-c")}</button></section>`}
+  <div class="card-p meal-list">${menu.map((m) => mealCard(m, dk)).join("")}</div>
+  <p class="hint disc">Estimations pour une personne en bonne santé, pas un avis médical. En cas de maladie, de grossesse, de troubles alimentaires ou de doute, vois un médecin ou un diététicien.</p>`;
 }
 function mealCard(m, dk) {
   if (!m.r) return `<div class="meal empty"><span class="m-slot">${m.s.emo} ${m.s.n}</span><p class="hint">Aucune recette ne correspond à tes réglages.</p></div>`;
-  return `<div class="meal" data-meal="${dk}|${m.s.id}"><span class="m-emo">${m.r.emo}</span><div class="m-main"><span class="m-slot">${m.s.emo} ${m.s.n}</span><b>${esc(m.r.n)}</b>
-    <span class="meta">${Math.round(m.mac.k / 10) * 10} kcal · ${Math.round(m.mac.p)} g prot. · ${m.r.min} min</span></div>
-    ${dk === dayKey() ? (jAteMenu(dk, m.s.id) ? `<span class="m-ate">${ic("check")}</span>` : `<button class="m-roll eat" data-eat="${dk}|${m.s.id}" aria-label="Je l'ai mangé">${ic("check")}</button>`) : ""}<button class="m-roll" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">${ic("shuffle")}</button></div>`;
+  return `<div class="meal" data-meal="${dk}|${m.s.id}"><span class="m-emo">${m.r.emo}</span><div class="m-main"><span class="m-slot">${m.s.n}</span><b>${esc(m.r.n)}</b>
+    <span class="meta">${Math.round(m.mac.k / 10) * 10} kcal · ${m.r.min} min</span></div>
+    ${dk === dayKey() ? (jAteMenu(dk, m.s.id) ? `<span class="m-ate">${ic("check")}</span>` : "") : ""}<button class="m-roll" data-roll="${dk}|${m.s.id}" aria-label="Autre idée">${ic("shuffle")}</button></div>`;
 }
 function shopHTML() {
   const days = store.meals.days || 7, tot = {};
@@ -128,8 +127,8 @@ function shopHTML() {
   const groups = Object.keys(AISLES).map((a) => [a, Object.keys(tot).filter((id) => FOODS[id].cat === a).sort((x, y) => FOODS[x].n.localeCompare(FOODS[y].n))]).filter((g) => g[1].length);
   const left = Object.keys(tot).filter((id) => !ck[id]).length;
   return `<div class="cp-h"><div class="chips">${[1, 3, 7].map((n) => `<button class="chip sm ${n === days ? "on" : ""}" data-days="${n}">${n === 1 ? "Aujourd'hui" : n + " jours"}</button>`).join("")}</div>
-    <button class="btn-small ghost" id="shop-clear">Tout décocher</button></div>
-    <p class="hint">${left} article${left > 1 ? "s" : ""} à acheter pour ${days === 1 ? "aujourd'hui" : `les ${days} prochains jours`}. Pour le riz, les pâtes et les légumineuses, le poids est donné sec (avant cuisson). Ajoute le sel, le poivre et les épices de base.</p>
+    <button class="gear-btn" id="shop-clear" aria-label="Tout décocher">${ic("restart")}</button></div>
+    <p class="hint">${left} article${left > 1 ? "s" : ""} à acheter pour ${days === 1 ? "aujourd'hui" : `les ${days} prochains jours`}. Riz, pâtes et légumineuses : poids sec.</p>
     ${groups.map(([a, ids]) => `<section class="card-p shop"><h3>${AISLES[a]}</h3>${ids.map((id) => `<label class="sh ${ck[id] ? "done" : ""}"><input type="checkbox" data-ck="${id}" ${ck[id] ? "checked" : ""}><span>${FOODS[id].n}</span><b>${qty(id, tot[id], true)}</b></label>`).join("")}</section>`).join("")}`;
 }
 
@@ -177,7 +176,7 @@ $("#meal-seg").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b)
 $("#meals").addEventListener("click", (e) => {
   const day = e.target.closest("[data-day]");
   if (day) { nutriSt().days[dayKey()] = day.dataset.day === "1"; save(); renderMeals(); return; }
-  if (e.target.id === "go-diet") { showView("view-coach"); setCoachMode("diet"); return; }
+  if (e.target.closest("#go-diet")) { showView("view-coach"); setCoachMode("diet"); return; }
   const mo = e.target.closest("[data-moff]"); if (mo) { menuOff = +mo.dataset.moff; renderMeals(); return; }
   const roll = e.target.closest("[data-roll]");
   if (roll) { rollMeal(roll.dataset.roll); renderMeals(); return; }
@@ -185,7 +184,7 @@ $("#meals").addEventListener("click", (e) => {
   const w = e.target.closest("[data-w]");
   if (w) { const dk = w.dataset.wdk || dayKey(), n = +w.dataset.w, old = store.meals.water[dk] || 0, nw = old === n ? n - 1 : n; store.meals.water[dk] = nw; save(); if (nw > old) Sante.water((nw - old) * 250); renderMeals(); return; }
   const dy = e.target.closest("[data-days]"); if (dy) { store.meals.days = +dy.dataset.days; save(); renderMeals(); return; }
-  if (e.target.id === "shop-clear") { store.meals.check = {}; save(); renderMeals(); }
+  if (e.target.closest("#shop-clear")) { store.meals.check = {}; save(); renderMeals(); }
 });
 $("#meals").addEventListener("change", (e) => {
   const c = e.target.closest("[data-ck]"); if (!c) return;

@@ -263,6 +263,7 @@ function nutriCardHTML() {
     <div class="pg-sum"><b>${ended ? "Programme terminé 🎉" : `Semaine ${wk} sur ${n.weeks}`}</b><div class="bar"><div style="width:${ended ? 100 : pct}%"></div></div></div>
     <div class="nut-k"><div><b>${nf(needsFor(true).kcal)}</b><span>kcal · séance</span></div><div><b>${nf(needsFor(false).kcal)}</b><span>kcal · repos</span></div><div><b>${N.prot} g</b><span>protéines</span></div></div>
     <p class="hint">${now ? `${fmt(now)} kg${diff !== null ? ` (${diff > 0 ? "+" : ""}${fmt(diff)} kg depuis le début)` : ""}` : "Donne-moi ton poids pour suivre ton évolution."}${tr ? ` · tendance ${tr.rate > 0 ? "+" : ""}${fmt(tr.rate)} % par semaine` : ""}</p>
+    ${!ended && planProjection() ? `<p class="hint">${planProjection()}</p>` : ""}
     ${ended ? `<p class="sub">${n.goal === "seche" ? "Après une sèche, on repasse en maintien quelques semaines." : "Tu peux continuer ou choisir un nouvel objectif."}</p>` : ""}
   </div>`;
 }

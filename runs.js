@@ -127,12 +127,12 @@ function renderRuns() {
   const over = runOverload(weekStart(), new Date(Date.now() + 1000));
   if (over) fx.push("⚠️ " + over);
   el.innerHTML = `${add}
-  <section class="card-p"><h3>${ib("run", "var(--water)")} Cette semaine</h3>
+  <section class="card-p"><h3>Cette semaine</h3>
     <div class="run-kpi"><div><b>${km1(w.km)}</b><span>km</span></div><div><b>${w.n}</b><span>run${w.n > 1 ? "s" : ""}</span></div><div><b>${durTxt(w.secs)}</b><span>de course</span></div><div><b>${w.n ? minSec(w.secs / w.km) : "—"}</b><span>min/km</span></div></div>
     <div class="bars run-bars">${W.map((x, i) => `<div class="bar-c"><span class="bv">${x.km ? f1(x.km) : ""}</span><div class="bar ${i === 7 ? "now" : ""}" style="height:${(x.km / mx) * 100}%"></div><span class="bl">${x.a.getDate()}/${x.a.getMonth() + 1}</span></div>`).join("")}</div>
     <p class="hint">Kilomètres par semaine · ${km1(tot.km)} km au total en ${tot.n} run${tot.n > 1 ? "s" : ""}</p></section>
-  <section class="card-p run-fx"><h3>${ib("target", "var(--accent)")} Dans ton programme</h3>${fx.map((x) => `<p>${x}</p>`).join("")}</section>
-  <section class="card-p"><h3>${ib("trophy", "var(--carb)")} Tes records</h3><div class="run-recs">${recs.map(([n, h, f]) => `<button data-run="${h.run.id}"><small>${n}</small><b>${f(h)}</b><small>${new Date(h.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small></button>`).join("")}</div></section>
+  <section class="card-p run-fx"><h3>Dans ton programme</h3>${fx.map((x) => `<p>${x}</p>`).join("")}</section>
+  <section class="card-p"><h3>Tes records</h3><div class="run-recs">${recs.map(([n, h, f]) => `<button data-run="${h.run.id}"><small>${n}</small><b>${f(h)}</b><small>${new Date(h.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small></button>`).join("")}</div></section>
   <h3 class="section-title">Tous mes runs</h3><div class="run-list">${R.map(runRow).join("")}</div>`;
 }
 function runRow(h) {

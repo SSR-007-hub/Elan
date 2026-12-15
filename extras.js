@@ -59,13 +59,9 @@ function levelUp(I) {
   if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
 }
 document.addEventListener("click", (e) => { if (e.target.id === "lu-ok" || e.target.id === "lvl-up") $("#lvl-up").classList.remove("on"); });
-function xpChipHTML() {
-  const I = xpInfo();
-  return `<button class="xp-chip" data-go="view-history" data-pt="niveau"><span class="xp-lv">${I.n}</span><span class="xp-t"><b>${I.title}</b><i><em style="width:${Math.round(I.p * 100)}%"></em></i></span><small>${I.xp} XP</small></button>`;
-}
 function xpCardHTML() {
   const I = xpInfo();
-  return `<section class="card-p xp-card"><div class="xp-top"><span class="xp-big">${I.n}</span><div><small>Niveau ${I.n}</small><b>${I.title}</b><span>${I.xp} XP · encore ${I.need - I.into} XP pour le niveau ${I.n + 1}</span></div></div>
+  return `<section class="card-p xp-card"><div class="xp-top"><span class="xp-big">${I.n}</span><div><b>${I.title}</b><span>Encore ${I.need - I.into} XP avant le niveau ${I.n + 1}</span></div></div>
     <div class="xp-bar"><em style="width:${Math.round(I.p * 100)}%"></em></div>
     <details class="xp-how"><summary>Comment gagner des XP ${ic("chev", "fold-c")}</summary><div class="xp-rules"><span>${ic("dumbbell")} Séance ou run <b>100 XP</b> + 2 par minute</span><span>${ic("flame")} Jour d'affilée <b>+10</b></span><span>${ic("utensils")} Repas noté <b>+10</b></span><span>${ic("drop")} Eau du jour <b>+20</b></span><span>${ic("scale")} Pesée <b>+15</b></span><span>${ic("moon")} Forme du jour <b>+5</b></span></div></details></section>`;
 }

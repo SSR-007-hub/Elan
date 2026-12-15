@@ -31,18 +31,24 @@ const ICONS = {
   kettle: '<path d="M8.5 9.5 7.6 5.8A1.5 1.5 0 0 1 9 4h6a1.5 1.5 0 0 1 1.4 1.8l-.9 3.7"/><path d="M6 14.5a6 6 0 0 1 12 0c0 2.2-1 4-2.4 5.5H8.4C7 18.5 6 16.7 6 14.5z"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 21h4"/>',
   data: '<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 16v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V16"/>',
+  restart: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8"/><path d="M4.5 4.5v4.3h4.3"/>',
+  pause: '<path d="M8 5.5v13M16 5.5v13" stroke-width="4"/>',
+  next: '<path d="M5.5 6v12l9-6z" fill="currentColor"/><path d="M18.5 6v12"/>',
+  prev: '<path d="M18.5 6v12l-9-6z" fill="currentColor"/><path d="M5.5 6v12"/>',
+  vol_full: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  vol_light: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/>',
+  vol_off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
 };
 const ic = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 /* pastille colorée avec icône */
 const ib = (n, col) => `<span class="ib" style="--c:${col}">${ic(n)}</span>`;
 
-/* petits anneaux pour les macros */
-function miniRing(v, max, col, label, unit = "g") {
-  const p = Math.max(0, Math.min(1, v / max)), R = 22, L = 2 * Math.PI * R;
-  return `<div class="mr"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="${R}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="6"/>
-    <circle cx="28" cy="28" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - p)}" transform="rotate(-90 28 28)" class="mr-arc"/></svg>
-    <b>${Math.round(v)}<small>/${max}${unit}</small></b><span>${label}</span></div>`;
+/* petit anneau avec une icône au centre et sa valeur dessous (journée d'un coup d'œil) */
+function goalRing(v, col, icon, val, label, go) {
+  const p = Math.max(0, Math.min(1, v || 0)), R = 25, L = 2 * Math.PI * R;
+  return `<button class="gr" data-go="${go}" style="--c:${col}"><span class="gr-o"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="${R}" fill="none" stroke="${col}" stroke-opacity=".16" stroke-width="5"/>
+    <circle cx="30" cy="30" r="${R}" fill="none" stroke="${p ? col : "none"}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - p)}" transform="rotate(-90 30 30)"/></svg>${ic(icon)}</span><b>${val}</b><small>${label}</small></button>`;
 }
 
 /* les anneaux se remplissent à l'affichage */

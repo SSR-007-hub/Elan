@@ -61,9 +61,9 @@ function activityHTML() {
     <svg viewBox="0 0 84 84" class="ring"><circle cx="42" cy="42" r="${R}" class="ring-bg"/><circle cx="42" cy="42" r="${R}" class="ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
     <div class="ring-t"><b>${thisWeek}/${goal}</b></div>
     <div class="pg-wtxt"><b>${left <= 0 ? "Objectif atteint 🎉" : `Encore ${left} séance${left > 1 ? "s" : ""}`}</b>
-      <span>cette semaine, pour ton objectif de ${goal}</span><button class="link" data-go="view-profile" data-pf="but">Modifier</button></div>
+      <span>cette semaine</span></div>
   </section>
-  <section class="kpis">
+  <section class="card-p kpis">
     <div class="stat"><b>${H.length}</b><span>séance${H.length > 1 ? "s" : ""}</span></div>
     <div class="stat"><b>${mins >= 120 ? fmt1(mins / 60) + " h" : mins + " min"}</b><span>d'effort</span></div>
     <div class="stat"><b>${cur} j</b><span>d'affilée · record ${best}</span></div>
@@ -87,22 +87,22 @@ function activityHTML() {
     const k = dayN(d), n = H.filter((h) => dayN(dOf(h)) === k).length;
     cells += `<span class="cal-d ${n ? "on" : ""} ${n > 1 ? "x2" : ""} ${k === t0 ? "today" : ""} ${k > t0 ? "fut" : ""}" title="${d.toLocaleDateString("fr-FR")}"></span>`;
   }
-  html += `<section class="card-p"><h3>12 dernières semaines</h3><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div></section>`;
+  let more = `<section class="card-p"><h3>12 dernières semaines</h3><div class="cal-w"><div class="cal-l">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="cal">${cells}</div></div></section>`;
 
   // exercices les plus faits
   const cnt = {};
   H.forEach((h) => (h.ids || []).forEach((id) => { cnt[id] = (cnt[id] || 0) + 1; }));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ e: byId(id), n })).filter((x) => x.e);
-  if (top.length) html += `<section class="card-p"><h3>Exercices favoris</h3><ol class="fav">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span><b>${x.n}×</b></li>`).join("")}</ol></section>`;
+  if (top.length) more += `<section class="card-p"><h3>Exercices favoris</h3><ol class="fav">${top.map((x) => `<li data-ex="${x.e.id}"><span>${esc(x.e.name)}</span><b>${x.n}×</b></li>`).join("")}</ol></section>`;
 
-  html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, histAll ? 300 : 6).map((h) => {
+  html += `<h3 class="section-title">Historique</h3><ul class="history">${H.slice().reverse().slice(0, histAll ? 300 : 4).map((h) => {
     if (h.run) return `<li class="h-run" data-run="${h.run.id}"><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>Run · ${km1(h.run.km)} km · ${(RUN_TYPES[h.run.type] || RUN_TYPES.footing).n}</b>
       <span class="meta">${dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · ${durTxt(h.run.secs)} · ${minSec(paceOf(h.run))} /km</span></div></li>`;
     const f = focusOf(h.focus), d = dOf(h).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
     return `<li><span class="emo">${FEELS[h.feel]?.emoji || "✅"}</span><div class="h-main"><b>${f.name}</b>
       <span class="meta">${d} · ${h.minutes} min · ${LEVELS[h.level - 1]}${h.completed ? "" : " · arrêtée"}</span></div><span class="meta">${FEELS[h.feel]?.label || ""}</span></li>`;
-  }).join("")}</ul>${H.length > 6 && !histAll ? `<button class="btn-ghost more" data-hist>Voir les ${H.length} séances</button>` : ""}`;
-  return html;
+  }).join("")}</ul>${H.length > 4 && !histAll ? `<button class="btn-ghost more" data-hist>Voir les ${H.length} séances</button>` : ""}`;
+  return html + `<details class="pg-more"><summary>Plus de détails ${ic("chev", "fold-c")}</summary>${more}</details>`;
 }
 /* Niveau : comment se passent les séances (les runs n'ont pas de niveau) */
 function feelHTML() {
@@ -120,11 +120,11 @@ function badgesHTML() {
 }
 function weightHTML() {
   const b = profileData().body;
-  if (!b.length) return `<section class="card-p"><h3>${ib("scale", "var(--fat)")} Poids</h3><p class="hint">Ajoute ton poids dans l'onglet Profil pour suivre son évolution ici.</p><button class="btn-small ghost" data-go="view-profile" data-pf="moi">Ajouter mon poids</button></section>`;
+  if (!b.length) return `<section class="card-p"><h3>Poids</h3><p class="hint">Ajoute ton poids dans l'onglet Profil pour suivre son évolution ici.</p><button class="btn-small ghost" data-go="view-profile" data-pf="moi">Ajouter mon poids</button></section>`;
   const pts = b.slice(-20), lo = Math.min(...pts.map((x) => x.kg)) - 1, hi = Math.max(...pts.map((x) => x.kg)) + 1;
   const X = (i) => (pts.length === 1 ? 150 : 12 + (i * 276) / (pts.length - 1)), Y = (kg) => 90 - ((kg - lo) / (hi - lo)) * 76;
   const diff = pts[pts.length - 1].kg - pts[0].kg;
-  return `<section class="card-p"><div class="cp-h"><h3>${ib("scale", "var(--fat)")} Poids</h3><b class="big-p">${fmt1(pts[pts.length - 1].kg)} kg</b></div>
+  return `<section class="card-p"><div class="cp-h"><h3>Poids</h3><b class="big-p">${fmt1(pts[pts.length - 1].kg)} kg</b></div>
     <svg viewBox="0 0 300 100" class="wchart"><polyline points="${pts.map((p, i) => X(i) + "," + Y(p.kg)).join(" ")}"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.kg)}" r="3.5"/>`).join("")}</svg>
     <p class="hint">${pts.length > 1 ? `${diff > 0 ? "+" : ""}${fmt1(diff)} kg depuis le ${new Date(pts[0].d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Ajoute d'autres pesées pour voir la courbe."}</p></section>`;
 }
@@ -148,11 +148,11 @@ function renderProfile() {
   const pr = store.program, goal = weekGoal();
   el.innerHTML = `
   <section class="pf-head">
-    <div class="avatar">${name ? esc(name[0].toUpperCase()) : "🙂"}</div>
+    <div class="avatar">${name ? esc(name[0].toUpperCase()) : ic("user")}</div>
     <div><h2>${name ? esc(name) : "Ton profil"}</h2><p class="sub">Depuis ${since} · ${store.history.length} séance${store.history.length > 1 ? "s" : ""}</p></div>
   </section>
 
-  ${fold("moi", "user", "var(--accent)", "Moi", [p.age && p.age + " ans", p.height && p.height + " cm", lastW && fmt1(lastW.kg) + " kg"].filter(Boolean).join(" · ") || "À compléter", `
+  <div class="folds">${fold("moi", "user", "var(--accent)", "Moi", [p.age && p.age + " ans", p.height && p.height + " cm", lastW && fmt1(lastW.kg) + " kg"].filter(Boolean).join(" · ") || "À compléter", `
     <label class="fld"><span>Prénom</span><input id="pf-name" value="${esc(name)}" placeholder="Ton prénom" maxlength="20" autocomplete="given-name"></label>
     <div class="fld"><span>Sexe · pour le calcul de tes besoins</span><div class="chips wrap">${sexChips}</div></div>
     <div class="fld2">
@@ -174,7 +174,7 @@ function renderProfile() {
     <div id="pf-levels">${STYLES.map((s) => { const v = store.levels[s.id]; return `<div class="lv on"><span class="lv-n">${s.emoji} ${s.name}</span><span class="lv-t">${LEVELS[v - 1]}</span><div class="lv-b">${LEVELS.map((x, i) => `<button class="${i < v ? "on" : ""}" data-l="${s.id}" data-v="${i + 1}" aria-label="${s.name} : ${x}">${i + 1}</button>`).join("")}</div></div>`; }).join("")}</div>
     <p class="hint">Le coach les ajuste aussi selon ton ressenti après chaque séance.</p>`)}
 
-  ${fold("sea", "dumbbell", "var(--kcal)", "Mes séances", `${store.duration} min · ${styleNames(store.styles)}`, `
+  ${fold("sea", "dumbbell", "var(--kcal)", "Mes séances", `${store.duration} min`, `
     <p class="label">Style</p>
     <div class="chips wrap" id="pf-style">${STYLES.map((s) => `<button class="chip ${store.styles.includes(s.id) ? "on" : ""}" data-s="${s.id}">${s.emoji} ${s.name}</button>`).join("")}</div>
     <p class="label">Durée habituelle</p>
@@ -196,7 +196,7 @@ function renderProfile() {
 
   ${Sante.html()}
 
-  ${extrasProfileHTML()}`;
+  ${extrasProfileHTML()}</div>`;
   renderCoachPicks();
 }
 function pfSave(redraw = true) { save(); if (redraw) renderProfile(); }
