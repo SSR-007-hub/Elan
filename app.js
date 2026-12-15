@@ -124,8 +124,8 @@ function pickWeight(ex, L, goal) {
 const NEAR = { haut: ["dos", "abdos"], jambes: ["cardio"], abdos: ["dos"], dos: ["abdos", "haut"], cardio: ["jambes"], full: [] };
 /* Échauffements et étirements sans rapport avec la zone travaillée */
 const NOT_WARM = {
-  jambes: "birddog dog plank crunch swan singleleg armcircles boxing bandpull kneepushup inchworm", haut: "donkey birddog legswing squat bridge calves buttkicks highknees crunch singleleg goodmorning swan",
-  abdos: "donkey armcircles boxing bandpull kneepushup squat calves buttkicks", dos: "squat calves buttkicks highknees crunch kneepushup boxing singleleg legswing", cardio: "donkey dog birddog plank swan goodmorning bridge inchworm armcircles crunch singleleg bandpull kneepushup",
+  jambes: "birddog dog plank crunch swan singleleg armcircles boxing bandpull kneepushup inchworm headturn wallpush uppercut", haut: "donkey birddog legswing squat bridge calves buttkicks highknees crunch singleleg goodmorning swan marching squatreach standkick standcrunch",
+  abdos: "marching wallpush uppercut squatreach standkick donkey armcircles boxing bandpull kneepushup squat calves buttkicks", dos: "squat calves buttkicks highknees crunch kneepushup boxing singleleg legswing marching standkick standcrunch uppercut", cardio: "headturn wallpush donkey dog birddog plank swan goodmorning bridge inchworm armcircles crunch singleleg bandpull kneepushup",
 };
 const NOT_COOL = { jambes: "shoulderstretch triceps cobra child rollback", haut: "quad hamstring butterfly calfstretch hipflexor rollquad", abdos: "triceps calfstretch quad rollquad shoulderstretch", dos: "quad calfstretch butterfly triceps rollquad", cardio: "triceps shoulderstretch cobra" };
 /* Rythme selon le niveau : nombre d'exercices, effort, repos */
@@ -158,10 +158,10 @@ function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.e
     return ids.length ? Math.max(...ids.map((s) => lv[s])) : L;
   };
   const isMain = (e) => {
-    if (e.parts.includes("stretch") || ["dog", "inchworm", "legswing"].includes(e.id)) return false;
+    if (e.parts.includes("stretch") || e.disc === "warmup" && e.id !== "armcircles" || ["dog", "inchworm", "legswing"].includes(e.id)) return false;
     if (e.id === "armcircles") return focus === "haut" && L <= 2;
     if (base(e) === "boxing") return focus !== "full" || st.includes("hiit");
-    if (["jacks", "highknees", "buttkicks", "jumprope", "steptap", "ropejump"].includes(base(e))) return focus === "cardio" || focus === "full" || st.includes("hiit");
+    if (["jacks", "highknees", "buttkicks", "jumprope", "steptap", "ropejump", "skijacks", "shuffle", "uppercut", "hooks"].includes(base(e))) return focus === "cardio" || focus === "full" || st.includes("hiit");
     return true;
   };
   // un débutant a peu d'exercices : on lui ouvre aussi quelques « faciles », pour varier d'une séance à l'autre
@@ -246,7 +246,7 @@ function buildSession({ focus, duration, goal, avoid = [], seed, equip = store.e
     }
     return out;
   };
-  const soft = (e) => !["jacks", "highknees", "buttkicks", "jumprope", "steptap", "ropejump", "boxing"].includes(e.id);
+  const soft = (e) => !["jacks", "highknees", "buttkicks", "jumprope", "steptap", "ropejump", "boxing", "uppercut"].includes(e.id);
   // le muscle principal de l'échauffement / étirement doit être travaillé dans la séance
   const REL = { haut: ["épaules", "bras", "pectoraux"], jambes: ["cuisses", "fessiers", "ischios", "mollets", "hanches"], abdos: ["abdos", "dos", "hanches"], dos: ["dos", "épaules", "ischios"], cardio: ["cardio", "cuisses", "mollets", "ischios", "hanches", "fessiers"] };
   const worked = Object.keys(need).filter((m) => need[m] >= 1);
@@ -626,7 +626,7 @@ function openExercise(ex) {
 let libFilter = "all", libDisc = "all", libQ = "";
 const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 $("#lib-q").oninput = (e) => { libQ = plain(e.target.value.trim()); renderLibrary(); };
-const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement", emoji: "🔥" }, { id: "stretch", name: "Étirements", emoji: "🙆" }]);
+const DISCS = STYLES.concat([{ id: "warmup", name: "Échauffement", emoji: "🔥" }, { id: "stretch", name: "Étirements et yoga", emoji: "🙆" }]);
 function renderLibrary() {
   const chip = (on, f, t) => `<button class="chip ${on ? "on" : ""}" data-f="${f}">${t}</button>`;
   $("#lib-disc").innerHTML = chip(libDisc === "all", "all", "Tout") + DISCS.map((d) => chip(libDisc === d.id, d.id, `${d.emoji} ${d.name}`)).join("");
@@ -660,7 +660,7 @@ function renderLibrary() {
       b.innerHTML = `<div class="stage"></div><b>${esc(ex.name)}</b><span>${esc(ex.muscles)}</span><i class="dif">Niveau ${ex.diff} · ${LEVELS[ex.diff - 1]}</i>${eq}`;
       b.onclick = () => openExercise(ex);
       grid.appendChild(b);
-      Coach.create(b.querySelector(".stage")).setExercise(ex, focusOf(ex.parts.find((p) => p !== "warmup" && p !== "stretch") || "full").color);
+      Coach.create(b.querySelector(".stage"), true).setExercise(ex, focusOf(ex.parts.find((p) => p !== "warmup" && p !== "stretch") || "full").color);
     });
   });
   if (!shown) grid.innerHTML = `<p class="hint lib-head">Aucun exercice trouvé. Essaie un autre mot ou une autre zone.</p>`;
@@ -996,6 +996,16 @@ const AVOID = {
   poignets: { ids: ["pushup", "kneepushup", "shouldertap", "climber", "burpee", "birddog", "pike", "updown", "donkey", "dog", "dips", "abwheel", "inchworm", "swan", "cobra"], txt: "on évite les appuis sur les mains pour tes poignets" },
   sauts: { ids: ["jacks", "jumpsquat", "burpee", "highknees", "buttkicks", "skaters", "jumprope"], txt: "zéro saut, tes voisins te remercient 🤫" },
 };
+
+EXERCISES.forEach((e) => (e.hurts || []).forEach((k) => AVOID[k].ids.push(e.id)));
+/* nouveaux exercices : ceux qui gênent une douleur déjà signalée sont évités aussi */
+if (store.exoV !== 28) {
+  Object.values(AVOID).forEach(({ ids }) => {
+    const old = ids.filter((id) => !MORE.some((m) => m[0] === id)), av = store.profile.avoid;
+    if (old.every((id) => av.includes(id))) ids.forEach((id) => { if (!av.includes(id)) av.push(id); });
+  });
+  store.exoV = 28; save();
+}
 
 const QUESTIONS = [
   { key: "goal", ask: "Quel est ton objectif principal ?",
