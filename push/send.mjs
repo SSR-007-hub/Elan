@@ -10,7 +10,7 @@ let cfg;
 try { cfg = JSON.parse(Buffer.from(raw.trim(), "base64").toString("utf8")); }
 catch { console.log("Le secret ELAN_PUSH est illisible : recopie le code depuis l'appli."); process.exit(1); }
 
-webpush.setVapidDetails("https://lubinfriess76-del.github.io/Elan/", cfg.pub, cfg.priv);
+webpush.setVapidDetails("https://ssr-007-hub.github.io/Elan/", cfg.pub, cfg.priv);
 
 let state = {};
 try { state = JSON.parse(fs.readFileSync(STATE, "utf8")); } catch {}

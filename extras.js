@@ -96,8 +96,8 @@ function importData(file) {
 
 /* ================= NOTIFICATIONS (envoyées par GitHub) ================= */
 const DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const GH_SECRET_NEW = "https://github.com/lubinfriess76-del/Elan/settings/secrets/actions/new";
-const GH_SECRET_EDIT = "https://github.com/lubinfriess76-del/Elan/settings/secrets/actions/ELAN_PUSH";
+const GH_SECRET_NEW = "https://github.com/SSR-007-hub/Elan/settings/secrets/actions/new";
+const GH_SECRET_EDIT = "https://github.com/SSR-007-hub/Elan/settings/secrets/actions/ELAN_PUSH";
 function remSt() {
   if (!store.rem) {
     const ws = weekStart(), days = [];
